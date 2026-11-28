@@ -4,16 +4,21 @@
 #
 # Usage:
 #   scripts/codex-run.sh --model <alias[-effort]|full-id> --task <slug> \
-#       --owns "<comma list|none>" --brief <file> [--worktree <path>] [--effort <level>] [--review]
+#       --owns "<comma list|none>" --brief <file> [--worktree <path>] [--effort <level>] [--review|--consult]
 #   scripts/codex-run.sh --status      (print active limit markers; no other arguments)
 #
 # Aliases: luna (scout, mechanical), terra (docs, content), sol (default, medium; high for hard work),
-# astra (ONLY as the escalation after an agy Opus or Claude Opus fix failed; medium only, high and xhigh
-# are refused with exit 2).
+# astra (CONSULTANT ONLY: read-only advice after an agy Opus or Claude Opus fix failed its Claude review;
+# medium only. It never writes code and never edits files. Refused with exit 2: any effort other than medium,
+# and any write mode, that is --owns with files and neither --review nor --consult).
 # --review: review mode. Runs `codex exec --sandbox read-only` (never a write sandbox), adds the reviewer
 # instructions to the brief, and the final message is the verdict: first line PASS or FAIL, then numbered
 # notes (file:line, problem, required change). The final message is kept in
 # .agc/logs/codex-last-<task>.md. --owns may be given to scope the report; the review never edits files.
+#
+# --consult: consult mode (Astra's mode). Runs `codex exec --sandbox read-only`, tells the model it is a
+# read-only consultant, and the final message is advice (root cause, suggested approach), not PASS/FAIL.
+# The final message is kept in .agc/logs/codex-last-<task>.md. relay.sh saves it to .agc/notes/<task>-astra.md.
 #
 # The Codex plan has TWO limits, a 5-hour limit and a weekly limit, both shared by all Codex
 # models (one pool; whether Sol and Astra share one pool on Plus is unverified). There is no Codex-to-Codex
@@ -55,7 +60,7 @@ QUOTA_RE='quota|rate limit|usage limit|limit reached|429|exhausted|try again lat
 ID_LUNA="gpt-6-luna"
 ID_TERRA="gpt-6.1-terra"
 ID_SOL="gpt-6.2-sol"
-ID_ASTRA="gpt-6.2-astra"                   # escalation only, medium effort only (verify the id on first real run)
+ID_ASTRA="gpt-6.2-astra"                   # consultant only: read-only, medium effort only (verify the id on first real run)
 
 RUN_DIR=".agc"                             # run folder in the project: briefs, logs (scratch files go in $RUN_DIR/logs)
 
@@ -110,7 +115,7 @@ if [ "${1:-}" = "--status" ]; then
 fi
 
 # ---- Arguments ----
-MODEL_ARG="" TASK="" OWNS="" BRIEF="" WORKTREE="" EFFORT_FLAG="" REVIEW=0
+MODEL_ARG="" TASK="" OWNS="" BRIEF="" WORKTREE="" EFFORT_FLAG="" REVIEW=0 CONSULT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --model)       MODEL_ARG="${2:-}"; shift 2 ;;
@@ -120,12 +125,14 @@ while [ $# -gt 0 ]; do
     --worktree)    WORKTREE="${2:-}"; shift 2 ;;
     --effort)      EFFORT_FLAG="${2:-}"; shift 2 ;;
     --review)      REVIEW=1; shift ;;
+    --consult)     CONSULT=1; shift ;;
     *) die "unknown argument: $1" ;;
   esac
 done
-[ $REVIEW -eq 1 ] && [ -z "$OWNS" ] && OWNS="none"
+[ $REVIEW -eq 1 ] && [ $CONSULT -eq 1 ] && die "--review and --consult cannot be combined"
+{ [ $REVIEW -eq 1 ] || [ $CONSULT -eq 1 ]; } && [ -z "$OWNS" ] && OWNS="none"
 [ -n "$MODEL_ARG" ] && [ -n "$TASK" ] && [ -n "$OWNS" ] && [ -n "$BRIEF" ] \
-  || die "usage: codex-run.sh --model <alias[-effort]|full-id> --task <slug> --owns \"<list|none>\" --brief <file> [--worktree <path>] [--effort <level>] [--review]"
+  || die "usage: codex-run.sh --model <alias[-effort]|full-id> --task <slug> --owns \"<list|none>\" --brief <file> [--worktree <path>] [--effort <level>] [--review|--consult]"
 [[ "$TASK" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "bad --task slug (use lowercase letters, digits, dashes): $TASK"
 [ -f "$BRIEF" ] || die "brief not found: $BRIEF"
 
@@ -155,6 +162,10 @@ case "$EFFORT" in low|medium|high|xhigh) ;; *) die "bad effort: $EFFORT (low, me
 if [ "$MODEL" = "$ID_ASTRA" ] && [ "$EFFORT" != "medium" ]; then
   die "refused: Astra runs at medium effort only (never high): $EFFORT"
 fi
+# Astra is a consultant: read-only modes only (--review, --consult, or --owns none). Never a write mode.
+if [ "$MODEL" = "$ID_ASTRA" ] && [ $REVIEW -eq 0 ] && [ $CONSULT -eq 0 ] && [ "$OWNS" != "none" ]; then
+  die "refused: Astra is a read-only consultant, never a write mode (use --consult)"
+fi
 
 # ---- Owned pathspecs ----
 OWNED=()
@@ -162,7 +173,7 @@ READONLY=0
 if [ "$OWNS" = "none" ]; then
   READONLY=1
 else
-  [ $REVIEW -eq 1 ] && READONLY=1
+  { [ $REVIEW -eq 1 ] || [ $CONSULT -eq 1 ]; } && READONLY=1
   IFS=',' read -ra _parts <<< "$OWNS"
   for p in "${_parts[@]}"; do
     p="${p#"${p%%[![:space:]]*}"}"; p="${p%"${p##*[![:space:]]}"}"
@@ -192,6 +203,11 @@ fi
   echo "task: $TASK"
   echo "owns: $OWNS"
   [ $READONLY -eq 1 ] && echo "Read-only: do not edit any file."
+  if [ $CONSULT -eq 1 ]; then
+    echo "You are a read-only consultant. You cannot edit, create or delete files, and you do not write patches."
+    echo "Read the git diff of the owned files, the failing review notes and the owned files."
+    echo "Reply with advice only: the root cause, then the suggested approach (what to change and where)."
+  fi
   if [ $REVIEW -eq 1 ]; then
     echo "You are the reviewer. You cannot edit files. Inspect the owned files and their git diff."
     echo "Reply format: the first line is exactly PASS or FAIL. Then numbered notes, one per defect:"
@@ -296,7 +312,7 @@ W=$(marker_until weekly); H=$(marker_until 5h)
 
 rm -f "$LAST"                               # no stale final message from an earlier run
 SANDBOX="$SANDBOX_WRITE"; [ $READONLY -eq 1 ] && SANDBOX="$SANDBOX_READ"
-[ $REVIEW -eq 1 ] && SANDBOX="$SANDBOX_READ"      # review mode is always read-only
+{ [ $REVIEW -eq 1 ] || [ $CONSULT -eq 1 ]; } && SANDBOX="$SANDBOX_READ"      # review and consult modes are always read-only
 rc=0
 (cd "$RUNDIR" && "$CODEX_BIN" exec "$FLAG_MODEL" "$MODEL" -c "$FLAG_EFFORT_KEY=$EFFORT" \
     "$FLAG_SANDBOX" "$SANDBOX" "$FLAG_OUT" "$LAST" - < "$BRIEF_OUT") > "$LOG" 2>&1 || rc=$?

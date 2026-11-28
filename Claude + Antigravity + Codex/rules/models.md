@@ -20,7 +20,7 @@ No Carbon, Argon or Flash. One `gemini-pool` marker covers every `gemini-*` mode
 | sol | `gpt-6.2-sol` | **Reviewer** of agy work (read-only, `--sandbox read-only`): medium for Hydrogen work, **high for Neon work and hard tasks**. Fixer for Hydrogen work. Builder only when the Gemini pool is drained (medium; high for hard) |
 | terra | `gpt-6.1-terra` | Docs, copy, content pages (medium) |
 | luna | `gpt-6-luna` | Scouting, lookups, read-only (low); tests, formatting, mechanical edits (medium) |
-| astra | `gpt-6.2-astra` | **Escalation only** (`fix-ladders.md`). Medium effort, never high. Not a builder or reviewer |
+| astra | `gpt-6.2-astra` | **Read-only consultant only** (`fix-ladders.md`): advice after a failed Opus fix, once per task, `--consult`, medium effort, never high. Never builds, fixes or reviews, never edits files. `codex-run.sh` refuses it in any write mode |
 
 Never add a Codex flag that bypasses the sandbox or approvals. Whether Sol and Astra share one pool on Plus: verify on first real run.
 

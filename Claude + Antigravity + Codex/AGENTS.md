@@ -13,3 +13,4 @@
 - Read-only task or review (`owns: none`)? Change nothing. Report findings only.
 - Reviewers: first line `PASS` or `FAIL`. Then numbered notes: `file:line`, the problem, the required change. Non-blocking remarks go after a line `Non-blocking:`.
 - Final report: files changed, checks run, `needs:` lines, anything not done. Max 10 lines.
+- Consult mode (Astra, `--consult`): read-only. Edit, create and delete nothing. Reply with advice only: root cause, then suggested approach. No patches.
