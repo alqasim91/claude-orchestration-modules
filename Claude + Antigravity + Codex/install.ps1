@@ -322,6 +322,7 @@ if (Get-Command agy -ErrorAction SilentlyContinue) {
     Say "NOTE: agy not found. Install it:"
     Say "      Windows: irm https://antigravity.google/cli/install.ps1 | iex"
     Say "      Mac:     curl -fsSL https://antigravity.google/cli/install.sh | bash"
+    Say "      Steps: see README Step 2 and 3 (Install agy, Log in to agy)."
 }
 if (Get-Command codex -ErrorAction SilentlyContinue) {
     Say "ok: codex found"
@@ -331,6 +332,7 @@ if (Get-Command codex -ErrorAction SilentlyContinue) {
     $ErrorActionPreference = 'Stop'
 } else {
     Say "NOTE: codex not found. Install it:  npm i -g @openai/codex   (Mac also: brew install codex)"
+    Say "      Steps: see README Step 4 and 5 (Install the Codex CLI, Log in to Codex)."
 }
 # 8. Done
 Say ""

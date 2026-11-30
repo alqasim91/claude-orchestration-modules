@@ -31,7 +31,56 @@ You only use the Claude desktop app. Claude does the setup for you.
 - **ChatGPT Plus**: your Codex reviewers and fixers.
 - **Claude Pro**: design, Claude reviews, the last fix rungs.
 
-## Step 2. Let Claude set it up
+## Step 2. Install `agy`
+**Mac**
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+agy --version
+```
+**Windows (PowerShell)**
+```powershell
+irm https://antigravity.google/cli/install.ps1 | iex
+agy --version
+```
+You should see a version number. If the command is not found, close the terminal, open a new one, and try again.
+
+## Step 3. Log in to `agy`
+```
+agy
+```
+1. Choose **Google OAuth**.
+2. Sign in with your Google AI Pro account in the browser.
+3. Quit `agy`, then check your models:
+```
+agy models
+```
+Make sure `gemini-4-hydrogen-high`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium` and `claude-opus-5-5-medium` are in the list.
+
+## Step 4. Install the Codex CLI
+**Mac**
+```bash
+npm i -g @openai/codex
+# or: brew install codex
+codex --version
+```
+**Windows (PowerShell)**
+```powershell
+npm i -g @openai/codex
+codex --version
+```
+You should see a version number. Command not found? Close the terminal, open a new one, try again. The scripts (`relay.sh`, `agy-run.sh`, `codex-run.sh`) are bash scripts: on Windows run Claude Code from Git Bash or WSL.
+
+## Step 5. Log in to Codex with ChatGPT
+```
+codex login
+```
+Choose **Sign in with ChatGPT** and finish in the browser. Then check the flags this module uses:
+```
+codex exec --help
+```
+Look for `-m` (model), `-c` (config override), `--sandbox` and `-o` (output file). The flags come from third-party docs. If a name differs, edit the variables at the top of `scripts/codex-run.sh`.
+
+## Step 6. Let Claude set it up
 1. Put `claude-antigravity-codex-files.zip` in your project folder.
 2. Open the Claude desktop app. Click **New session** and pick your project folder.
 3. Paste this line:
@@ -52,7 +101,7 @@ Claude unzips the files, asks you one question (may it edit files without asking
 - Starts git and makes a first commit if the folder has none. It never touches your `.env` files.
 - Checks `agy`, `codex` and the Codex login. Claude offers to install what is missing.
 
-## Step 3. Try it
+## Step 7. Try it
 Start a new session in the project folder, choose Opus, and paste the prompt from `claude-antigravity-codex/test-prompt.md`, unchanged.
 
 ## Approvals
