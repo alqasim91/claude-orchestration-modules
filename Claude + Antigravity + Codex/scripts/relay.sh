@@ -15,28 +15,35 @@
 # Routes (every fix is followed by a review). Codex reviews run `codex exec --sandbox read-only`.
 #   hydrogen: Hydrogen high builds -> Sol medium reviews -> Hydrogen fixes -> Sol reviews -> Sol fixes
 #             -> Claude review -> Neon high fixes -> Claude review -> agy Sonnet/Opus fixes -> Claude review
-#             -> (Astra medium, only after an agy Opus or Claude Opus fix failed) -> ladder exhausted.
+#             -> ask the user. Any Sol PASS jumps straight to the Claude review.
 #   neon:     Neon builds -> Sol HIGH reviews -> Neon fixes -> Sol reviews -> Claude review
-#             -> agy Sonnet/Opus fixes -> Claude review -> (Astra) -> ladder exhausted. Sol never fixes Neon work.
+#             -> agy Sonnet/Opus fixes -> Claude review -> ask the user. Sol never fixes Neon work.
+#             Any Sol PASS jumps straight to the Claude review.
 #   --hard: Sol reviews at high instead of medium, Sol builds at high when Gemini is drained, the
 #   Claude reviewer is Opus. The neon route is always hard.
-# A PASS from a Codex review ends the task (exit 0). Claude review rungs STOP the script (exit 10);
-# Claude reviews, then calls --resume with --claude-verdict.
+# CLAUDE GATE: a Codex PASS never ends a task (it exits 10, needs-claude-review). The task is done (exit 0)
+# only after `--resume <task> --claude-verdict pass`. A Claude FAIL always lands on the Claude-stage ladder:
+# hydrogen: Neon high -> agy Sonnet/Opus -> ask; neon: agy Sonnet/Opus -> ask (the Codex-reviewed rungs are skipped).
+# Astra (consultant only, never writes, never edits): when an agy Opus or Claude Opus fix FAILS its Claude
+# review for the first time, relay.sh runs Astra medium read-only (codex-run.sh --consult), saves the advice to
+# .agc/notes/<task>-astra.md, and the same Opus fixer retries ONCE with the advice in its prompt. Claude
+# reviews that retry; a FAIL means ask the user. At most one consult per task. Codex drained: no Astra.
 #
 # Fallback (reset time is read from the quota error by agy-run.sh / codex-run.sh):
 #   reset < 5h away = 5-hour limit: this step WAITS (sleeps and polls), or with --no-wait exits 3.
 #   later reset = weekly limit: that family is dropped for the task. No reset time: wait once, then weekly.
-#   Gemini weekly:  Sol builds (high if hard), no Codex review, Claude review; fixes Sol -> agy Sonnet/Opus -> Astra.
+#   Gemini weekly:  Sol builds (high if hard), no Codex review, Claude review; fixes Sol -> agy Sonnet/Opus
+#                   (the Astra consult rule applies the same way after a failed Opus fix).
 #   Codex weekly:   Hydrogen/Neon build, no Codex review, Claude review; fixes Neon -> agy Sonnet/Opus.
 #   agy Claude pool weekly: the agy Sonnet/Opus fix becomes a Claude Sonnet/Opus subagent fix: exit 10 with
 #                   "needs-claude-fix"; Claude fixes, reviews, then resumes with --claude-verdict.
 #   Gemini AND Codex weekly: exit 4 (ask the user; Claude only is never a default).
 #
 # Files (project root): .agc/briefs/<task>-sN.md, .agc/logs/, .agc/status/<task>.json (+ .state, .history,
-# .notes, .checks), .agc/summaries/<task>.md.
+# .notes, .checks), .agc/summaries/<task>.md, .agc/notes/<task>-astra.md (Astra advice).
 #
 # Exit codes:
-#   0 done (passed, no more review)      10 needs Claude review ("needs-claude-review: <stage>" or
+#   0 done (only after Claude PASS)      10 needs Claude review ("needs-claude-review: <stage>" or
 #   1 other error                           "needs-claude-fix: <stage>"), summary path printed
 #   2 bad args / tools missing           11 ladder exhausted: ask the user
 #   3 pool wait ("waiting: <family> until <time>", only with --no-wait)
@@ -51,7 +58,7 @@ set -uo pipefail
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$PWD"
 AGC=".agc"
-BRIEFS="$ROOT/$AGC/briefs"; LOGS="$ROOT/$AGC/logs"; STATUS="$ROOT/$AGC/status"; SUMM="$ROOT/$AGC/summaries"
+BRIEFS="$ROOT/$AGC/briefs"; ANOTES="$ROOT/$AGC/notes"; LOGS="$ROOT/$AGC/logs"; STATUS="$ROOT/$AGC/status"; SUMM="$ROOT/$AGC/summaries"
 QAGY="$ROOT/.claude/agy-quota"; QCODEX="$ROOT/.claude/codex-quota"
 FIVE_H="${AGC_FIVE_H:-18000}"
 POLL="${AGC_POLL:-30}"
@@ -114,13 +121,14 @@ command -v codex >/dev/null 2>&1 || die "codex not installed"
 { [ -x "$SCRIPTS/agy-run.sh" ] && [ -x "$SCRIPTS/codex-run.sh" ]; } || die "agy-run.sh or codex-run.sh missing or not executable in $SCRIPTS"
 [[ "$STEP_MIN" =~ ^[1-9][0-9]*$ ]] || die "bad --step-timeout (minutes, a whole number): $STEP_MIN"
 [[ "$TASK" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "bad or missing task slug (lowercase letters, digits, dashes): $TASK"
-mkdir -p "$BRIEFS" "$LOGS" "$STATUS" "$SUMM" "$QAGY" "$QCODEX"
+mkdir -p "$BRIEFS" "$ANOTES" "$LOGS" "$STATUS" "$SUMM" "$QAGY" "$QCODEX"
 
 # ================= State =================
 STATE_VARS=(TASK ROUTE OWNS BRIEF WORKTREE HARD STEP_MIN NOWAIT STARTED DONE CUR ACTOR VERDICT PHASE STEP
-  RELAY_STATE BUILT_BY_SOL OPUS_TRIED WK_GEM WK_CODEX WK_CLAUDE WT_GEM WT_CODEX WT_CLAUDE NOTES_FILE
+  RELAY_STATE BUILT_BY_SOL FIX_OPUS ASTRA_DONE ASTRA_PENDING RETRY_PENDING ASTRA_NOTES WK_GEM WK_CODEX WK_CLAUDE WT_GEM WT_CODEX WT_CLAUDE NOTES_FILE
   LAST_EXIT LAST_MODEL PARTIAL CLAUDE_FIX WAIT_FAM WAIT_KEY WAIT_UNTIL)
-DONE="" CUR="" ACTOR="" VERDICT="" PHASE="" STEP=0 RELAY_STATE=running BUILT_BY_SOL=0 OPUS_TRIED=0
+DONE="" CUR="" ACTOR="" VERDICT="" PHASE="" STEP=0 RELAY_STATE=running BUILT_BY_SOL=0 FIX_OPUS=0
+ASTRA_DONE=0 ASTRA_PENDING=0 RETRY_PENDING=0 ASTRA_NOTES=""
 WK_GEM=0 WK_CODEX=0 WK_CLAUDE=0 WT_GEM=0 WT_CODEX=0 WT_CLAUDE=0 NOTES_FILE="" LAST_EXIT=0 LAST_MODEL=""
 PARTIAL=0 CLAUDE_FIX=0 WAIT_FAM="" WAIT_KEY="" WAIT_UNTIL=0 STARTED="" DONE_NOTE=""
 SF="$STATUS/$TASK.state"; HIST="$STATUS/$TASK.history"; CHK="$STATUS/$TASK.checks"
@@ -186,7 +194,7 @@ write_summary() {
   t=$(mktemp "$STATUS/.tmp.XXXXXX")
   case "$RELAY_STATE" in
     done)                 verdict="PASS ($DONE_NOTE)" ;;
-    needs-claude-review)  verdict="PENDING Claude review (stage $CUR)" ;;
+    needs-claude-review)  verdict="PENDING Claude review (stage $CUR); a Codex PASS never ends a task" ;;
     ladder-exhausted)     verdict="FAIL: ladder exhausted, ask the user" ;;
     timeout)              verdict="TIMEOUT at $CUR/$PHASE" ;;
     waiting)              verdict="WAITING for the ${WAIT_FAM} pool" ;;
@@ -240,10 +248,10 @@ finish() {   # $1 exit code  $2 relay state  then message lines
   echo "summary: $SUMMARY"
   exit "$code"
 }
-finish_done() { DONE_NOTE="$1"; PHASE=done; finish 0 done "done: $TASK ($1)"; }
+finish_done() { DONE_NOTE="$1"; PHASE=done; finish 0 done "done: $TASK ($1)"; }   # only called after a Claude PASS
 
 # ================= Pools =================
-# Family names: gem (hydrogen, neon), codex (sol, astra), claude (agy Sonnet and Opus).
+# Family names: gem (hydrogen, neon), codex (sol; Astra consults), claude (agy Sonnet and Opus).
 M_E=0 M_KNOWN=0 P_STATE=ok P_UNTIL=0
 read_marker() {   # $1 file: sets M_E (epoch, 0 when absent or expired) and M_KNOWN
   local u e k
@@ -330,14 +338,12 @@ ladder() {   # id actor verdict [flag]
     echo "fix-n neon codex+claude"
     echo "fix-sol sol claude gemonly"
     echo "fix-agy agy claude"
-    echo "fix-astra astra claude"
   else
     echo "build-h hydrogen codex"
     echo "fix-h hydrogen codex"
     echo "fix-sol sol claude"
     echo "fix-neon neon claude"
     echo "fix-agy agy claude"
-    echo "fix-astra astra claude"
   fi
 }
 in_done() { case " $DONE " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -346,13 +352,60 @@ rung_ok() {   # $1 id  $2 actor  $3 flag
     hydrogen|neon) [ "$WK_GEM" = 1 ] && return 1 ;;
     sol) [ "$WK_CODEX" = 1 ] && return 1
          [ "${3:-}" = gemonly ] && [ "$WK_GEM" != 1 ] && return 1 ;;
-    astra) [ "$WK_CODEX" = 1 ] && return 1
-           [ "$OPUS_TRIED" = 1 ] || return 1 ;;
   esac
   [ "$1" = fix-h ] && [ "$WK_CODEX" = 1 ] && return 1   # the cheap Hydrogen self-fix is gated by a Sol review
   return 0
 }
-actor_family() { case "$1" in hydrogen|neon) echo gem ;; sol|astra) echo codex ;; agy) echo claude ;; esac; }
+actor_family() { case "$1" in hydrogen|neon) echo gem ;; sol) echo codex ;; agy) echo claude ;; esac; }
+
+# Astra: consultant only (read-only, medium, once per task). Never builds, never fixes, never edits files.
+build_astra_brief() {   # $1 slug
+  local f="$BRIEFS/$1.md"
+  {
+    echo "You are a read-only CONSULTANT for task $TASK. Do not edit, create or delete any file."
+    echo "An Opus fix failed its Claude review. Owned files: $OWNS."
+    echo "Read \`git diff -- <owned files>\`, the failing review notes below, and the owned files."
+    echo "Reply with advice only, max 40 lines: 1) root cause, 2) suggested approach (what to change and where)."
+    echo "Do not start the reply with PASS or FAIL. Do not write patches."
+    echo
+    echo "## Failing review notes (Claude, verbatim)"
+    if [ -s "$NOTES" ]; then cat "$NOTES"; else echo "(none recorded)"; fi
+    echo
+    echo "## Brief"
+    cat "$BRIEF"
+  } > "$f"
+  echo "$f"
+}
+astra_consult() {
+  local slug bf before after wt=()
+  ASTRA_DONE=1                                       # at most once per task, whatever the outcome
+  if ! ensure_family codex; then ASTRA_PENDING=0; hist 0 "Codex drained: no Astra consult" "-"; checkpoint; return 0; fi
+  [ -n "$WORKTREE" ] && wt=(--worktree "$WORKTREE")
+  STEP=$((STEP + 1)); slug="$TASK-s$STEP"
+  bf=$(build_astra_brief "$slug")
+  LAST_MODEL="astra-medium"; PHASE=consult; checkpoint
+  before=""; [ $IS_GIT -eq 1 ] && before=$(git -C "$RUNDIR" status --short -- . ":(exclude).agc" ":(exclude).claude" 2>/dev/null | sort || true)
+  run_step "$slug" "$SCRIPTS/codex-run.sh" --consult --model astra-medium --task "$slug" --owns "$OWNS" --brief "$bf" ${wt[@]+"${wt[@]}"}
+  if is_timeout "$RC"; then timeout_exit "$LAST_OUT"; fi
+  ASTRA_PENDING=0
+  case "$RC" in
+    0) ;;
+    3|5) hist "$RC" "Astra consult: Codex drained, no advice" "$LAST_OUT"; PHASE=""; checkpoint; return 0 ;;
+    4) error_exit "suspected concurrency limit" "$LAST_OUT" ;;
+    *) error_exit "astra consult failed" "$LAST_OUT" ;;
+  esac
+  after=""; [ $IS_GIT -eq 1 ] && after=$(git -C "$RUNDIR" status --short -- . ":(exclude).agc" ":(exclude).claude" 2>/dev/null | sort || true)
+  [ "$before" = "$after" ] || hist 0 "WARNING: files changed during the Astra consult (it must not edit)" "$LAST_OUT"
+  if [ -s "$LOGS/codex-last-$slug.md" ]; then
+    ASTRA_NOTES="$ANOTES/$TASK-astra.md"
+    cp "$LOGS/codex-last-$slug.md" "$ASTRA_NOTES"
+    hist 0 "Astra consult (read-only): advice saved to .agc/notes/$TASK-astra.md" "$ASTRA_NOTES"
+    RETRY_PENDING=1
+  else
+    hist 0 "Astra consult returned no advice" "$LAST_OUT"
+  fi
+  PHASE=""; checkpoint
+}
 
 select_rung() {
   local id actor verdict flag
@@ -362,6 +415,10 @@ select_rung() {
   fi
   if [ -z "$DONE" ] && [ "$WK_GEM" = 1 ]; then
     CUR=build-sol; ACTOR=sol; VERDICT=claude; BUILT_BY_SOL=1; PHASE=exec; checkpoint; return 0
+  fi
+  if [ "$ASTRA_PENDING" = 1 ]; then astra_consult; fi
+  if [ "$RETRY_PENDING" = 1 ]; then
+    RETRY_PENDING=0; CUR=retry-opus; ACTOR=agy; VERDICT=claude; PHASE=exec; checkpoint; return 0
   fi
   while read -r id actor verdict flag; do
     in_done "$id" && continue
@@ -374,7 +431,7 @@ select_rung() {
 
 eff_verdict() {
   local v=$VERDICT
-  case "$ACTOR" in sol|astra) v=claude ;; esac
+  case "$ACTOR" in sol) v=claude ;; esac
   [ "$BUILT_BY_SOL" = 1 ] && v=claude
   if [ "$v" != claude ]; then
     pool_check codex
@@ -422,6 +479,13 @@ build_step_brief() {   # $1 slug: writes $BRIEFS/<slug>.md (a build or a fix) an
       echo
       if [ -s "$NOTES" ]; then cat "$NOTES"; else echo "(no notes were recorded)"; fi
     fi
+    if [ "$CUR" = retry-opus ] && [ -s "$ASTRA_NOTES" ]; then
+      echo
+      echo "## Advice from Astra (read-only consultant; it edited nothing)"
+      echo "Your previous fix failed the Claude review. Use this advice. This is your ONE retry."
+      echo
+      cat "$ASTRA_NOTES"
+    fi
     if [ "$PARTIAL" = 1 ]; then
       echo
       echo "A previous model stopped partway on a quota error; some of your owned files may be partly edited. Inspect them and finish the task."
@@ -450,8 +514,8 @@ sol_effort() { if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ]; then echo high; else e
 claude_fix_exit() {
   local bf who lines
   STEP=$((STEP + 1)); lines=$(changed_lines)
-  who=claude-sonnet-fixer
-  if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ] || [ "$lines" -gt 800 ]; then who=claude-opus-builder; OPUS_TRIED=1; fi
+  who=claude-sonnet-fixer; FIX_OPUS=0
+  if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ] || [ "$lines" -gt 800 ] || [ "$CUR" = retry-opus ]; then who=claude-opus-builder; FIX_OPUS=1; fi
   bf=$(build_step_brief "$TASK-s$STEP")
   PHASE=claude; CLAUDE_FIX=1; LAST_MODEL="claude-pro:$who"
   hist 0 "agy Claude pool drained: fix moves to $who" "$bf"
@@ -469,17 +533,17 @@ do_exec() {
   [ -n "$WORKTREE" ] && wt=(--worktree "$WORKTREE")
   STEP=$((STEP + 1)); slug="$TASK-s$STEP"
   bf=$(build_step_brief "$slug")
+  FIX_OPUS=0
   case "$ACTOR" in
     hydrogen|neon) model="$ACTOR" ;;
     agy)
       lines=$(changed_lines)
-      if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ] || [ "$lines" -gt 800 ]; then model=opus; OPUS_TRIED=1; else model=sonnet; fi ;;
-    sol)   model="sol-$(sol_effort)" ;;
-    *)     model="astra" ;;
+      if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ] || [ "$lines" -gt 800 ] || [ "$CUR" = retry-opus ]; then model=opus; FIX_OPUS=1; else model=sonnet; fi ;;
+    *)     model="sol-$(sol_effort)" ;;
   esac
   LAST_MODEL="$model"; checkpoint
   case "$ACTOR" in
-    sol|astra) run_step "$slug" "$SCRIPTS/codex-run.sh" --model "$model" --task "$slug" --owns "$OWNS" --brief "$bf" ${wt[@]+"${wt[@]}"} ;;
+    sol) run_step "$slug" "$SCRIPTS/codex-run.sh" --model "$model" --task "$slug" --owns "$OWNS" --brief "$bf" ${wt[@]+"${wt[@]}"} ;;
     *)         run_step "$slug" "$SCRIPTS/agy-run.sh" --model "$model" --task "$slug" --owns "$OWNS" --brief "$bf" ${wt[@]+"${wt[@]}"} ;;
   esac
   if is_timeout "$RC"; then timeout_exit "$LAST_OUT"; fi
@@ -557,7 +621,7 @@ do_verdict() {
   v=""
   [ -s "$rv" ] && v=$(grep -m1 -v '^[[:space:]]*$' "$rv" | tr -d '*#`[:space:].:' | tr '[:lower:]' '[:upper:]')
   case "$v" in
-    PASS*) hist 0 "review PASS" "$rv"; finish_done "Codex $model review PASS" ;;
+    PASS*) hist 0 "review PASS (a Codex PASS never ends a task: Claude review next)" "$rv"; claude_review_exit "$CUR" ;;
   esac
   { if [ -s "$rv" ]; then cat "$rv"; else echo "FAIL"; echo "1. The reviewer returned no verdict. Re-check the owned files against the brief."; fi; } > "$NOTES"
   hist 0 "review FAIL" "$rv"
@@ -616,7 +680,14 @@ else
         { [ -n "$NOTES_ARG" ] && [ -f "$NOTES_ARG" ]; } || die "--claude-verdict fail needs --notes <file>"
         cp "$NOTES_ARG" "$NOTES"
         hist 0 "Claude review FAIL" "$NOTES"
-        DONE="$DONE $CUR"; CUR=""; PHASE=""; CLAUDE_FIX=0; RELAY_STATE=running; checkpoint ;;
+        DONE="$DONE $CUR"; CUR=""; PHASE=""; CLAUDE_FIX=0; RELAY_STATE=running
+        # A Claude FAIL lands on the Claude-stage ladder: the Codex-reviewed rungs are not retried.
+        for _id in build-h fix-h build-n fix-n; do in_done "$_id" || DONE="$DONE $_id"; done
+        if [ "$ROUTE" = hydrogen ] && [ "$WK_GEM" != 1 ]; then in_done fix-sol || DONE="$DONE fix-sol"; fi
+        # First failed Opus fix: consult Astra (read-only, medium) once, then ONE Opus retry with the advice.
+        if [ "$FIX_OPUS" = 1 ] && [ "$ASTRA_DONE" = 0 ]; then ASTRA_PENDING=1; fi
+        FIX_OPUS=0
+        checkpoint ;;
       *) die "task $TASK waits for a Claude review: pass --claude-verdict pass|fail (and --notes <file> for fail)" ;;
     esac
   else

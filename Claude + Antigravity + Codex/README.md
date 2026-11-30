@@ -12,10 +12,10 @@ Claude Opus is the boss. It never edits files, not even a one-liner, and never r
 |---|---|---|
 | Hydrogen high (`gemini-4-hydrogen-high`, alias `hydrogen`) | `agy` | Default builder. Fixes its own work once. Never reviews. |
 | Neon high (`gemini-4-neon-high`, alias `neon`) | `agy` | Hard tasks (xhigh only for the hardest). Fixes Hydrogen's work. Never reviews. |
-| Sol (`gpt-6.2-sol`) | `codex exec` | Reviewer: medium for Hydrogen work, high for Neon work and hard tasks, always read-only. Also fixes Hydrogen work and builds when Gemini is drained. |
+| Sol (`gpt-6.2-sol`) | `codex exec` | Reviewer (its PASS never ends a task, Claude does): medium for Hydrogen work, high for Neon work and hard tasks, always read-only. Also fixes Hydrogen work and builds when Gemini is drained. |
 | Terra | `codex exec` | Docs and content. |
 | Luna | `codex exec` | Scouting and mechanical work. |
-| Astra (`gpt-6.2-astra`) | `codex exec` | Escalation only, medium only, never high. Used when an Opus fix fails the first time. |
+| Astra (`gpt-6.2-astra`) | `codex exec` | Read-only consultant, medium only, never high. Never writes code or edits files. Called at most once per task, when an Opus fix fails its first Claude review. |
 | Sonnet 5.5 and Opus 5.5 inside agy | `agy` | Fixes only. Never build, never review. |
 | Claude Sonnet and Opus subagents | Claude Pro | Design, shell work, sensitive work, reviews (Sonnet up to 800 changed lines, Opus above 800 and for hard or sensitive tasks), and fixes when the agy Claude pool is drained. |
 | Haiku low (`log-reader`) | Claude Pro | Reads logs ONLY after a failure or timeout. |
@@ -78,7 +78,9 @@ Every fix is followed by a review. A reviewer answers `PASS` or `FAIL` on the fi
 | Still failing | Ask the user | |
 
 - Sol never reviews Neon work at medium and never fixes Neon work.
-- Astra (medium) is consulted only when an agy Opus or Claude Opus fix fails the first time.
+- Any Sol PASS in the table jumps straight to the Claude review (Review 3). A Claude FAIL goes to the Claude-stage fix that follows (Neon high on a Hydrogen task, then agy Sonnet/Opus), never back to the Codex-reviewed rungs.
+- Astra (medium) is a read-only consultant. It is called once per task, only when an agy Opus or Claude Opus fix fails its first Claude review. It saves advice to `.agc/notes/<task>-astra.md`; the same Opus fixer retries once with it, then Claude reviews. It never writes or edits. Codex drained: no Astra.
+- **Claude gate:** a Sol PASS never ends a task. It jumps to the Claude review; only a Claude PASS finishes the task and releases the next one that depends on it. A Claude FAIL goes to the next Claude-stage fix (Hydrogen route: Neon high, then agy Sonnet/Opus, then ask; Neon route: agy Sonnet/Opus, then ask).
 - Claude reviews: Sonnet for 800 changed lines or fewer, Opus above 800 and for every hard or sensitive task. The main chat never reads a full diff.
 - Codex reviews run `codex exec --sandbox read-only`.
 - Details live in `.claude/agc/fix-ladders.md`.
@@ -88,8 +90,8 @@ Every fix is followed by a review. A reviewer answers `PASS` or `FAIL` on the fi
 
 | Exit | Meaning |
 |---|---|
-| 0 | Done, passed, no more review needed |
-| 10 | Needs a Claude review (`needs-claude-review: <stage>`). Review, then `relay.sh --resume <task> --claude-verdict pass\|fail --notes <file>` |
+| 0 | Done (only after a Claude PASS via `--resume`; a Sol PASS gives 10) |
+| 10 | Needs a Claude review (`needs-claude-review: <stage>`), including after every Sol PASS. Review, then `relay.sh --resume <task> --claude-verdict pass\|fail --notes <file>` |
 | 11 | Ladder exhausted: ask the user |
 | 12 | Step timeout (default 30 minutes) |
 | 3 | Pool wait (`waiting: <family> until <time>`) |
@@ -106,7 +108,7 @@ One marker per pool, in `.claude/agy-quota/` (`gemini-pool` for all Gemini model
 
 | Drained | What happens |
 |---|---|
-| Gemini weekly | Sol builds (medium, high for hard), no Codex review step, straight to Claude review. Fixes go Sol, agy Sonnet/Opus, Astra medium. |
+| Gemini weekly | Sol builds (medium, high for hard), no Codex review step, straight to Claude review. Fixes go Sol, agy Sonnet/Opus (Astra consult rule after a failed Opus fix). |
 | Codex weekly | Hydrogen/Neon build, the first Codex review is skipped, straight to Claude review. Fixes go Neon, agy Sonnet/Opus. |
 | agy Claude pool | Those fixes move to Claude Pro Sonnet/Opus subagents. |
 | Both families | STOP and ask you before switching to Claude only. Never a standing default. |

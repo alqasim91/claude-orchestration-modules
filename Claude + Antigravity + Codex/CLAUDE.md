@@ -31,15 +31,17 @@ Guards that hold even if a file is not read:
 ## Models and routes (details: `models.md`, `fix-ladders.md`)
 Plans: ChatGPT Plus, Google AI Pro, Claude Pro.
 - **Hydrogen** (`gemini-4-hydrogen-high`): default builder. **Neon** (`gemini-4-neon-high`; xhigh only for the hardest): hard tasks. No Carbon, Argon or Flash.
-- **Codex Sol** (`gpt-6.2-sol`): reviews agy work read-only (medium on Hydrogen work, **high on Neon work and hard tasks**) and fixes Hydrogen work. **Terra** docs and content, **Luna** scouting and mechanical edits. **Astra** (`gpt-6.2-astra`): escalation only, medium, never high.
+- **Codex Sol** (`gpt-6.2-sol`): reviews agy work read-only (medium on Hydrogen work, **high on Neon work and hard tasks**) and fixes Hydrogen work. **Terra** docs and content, **Luna** scouting and mechanical edits. **Astra** (`gpt-6.2-astra`): read-only consultant only (advice, never code or edits), medium, never high, at most once per task.
 - **agy Sonnet and Opus**: fixes only, never build or review.
 - **Claude Pro**: `sonnet-reviewer` for 800 changed lines or fewer, `opus-reviewer` above 800 and for every hard or sensitive task. `log-reader` (Haiku low) only on failure or timeout.
 
 | Task | Route (every fix is followed by a review) |
 |---|---|
-| Hydrogen | Hydrogen high builds, Sol medium reviews, Hydrogen fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER |
-| Neon | Neon builds, **Sol high** reviews, Neon fixes, Sol reviews, **Claude review**, agy Sonnet/Opus fixes, Claude reviews, ASK THE USER. Never Sol medium on Neon work |
-| Astra | Only when an agy Opus or Claude Opus fix fails its first review: one medium attempt, then Claude review |
+| Hydrogen | Hydrogen high builds, Sol medium reviews, Hydrogen fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER. Any Sol PASS jumps straight to the Claude review |
+| Neon | Neon builds, **Sol high** reviews, Neon fixes, Sol reviews, **Claude review**, agy Sonnet/Opus fixes, Claude reviews, ASK THE USER. Never Sol medium on Neon work. Any Sol PASS jumps straight to the Claude review |
+| Astra | Consultant only, once per task: when an agy Opus or Claude Opus fix fails its first Claude review, Astra medium reads the diff and notes read-only and writes advice to `.agc/notes/<task>-astra.md`; the same Opus fixer retries once with it; Claude reviews; still FAIL: ASK THE USER. Never writes or edits. Codex drained: no Astra |
+
+**Claude gate on every task:** a Sol PASS never ends a task. Claude (Sonnet up to 800 changed lines, Opus above or hard/sensitive) must PASS before the task is done and before any task that depends on it starts. Claude FAIL goes to the next Claude-stage fix rung (Neon high, then agy Sonnet/Opus, then ask; on the Neon route agy Sonnet/Opus, then ask).
 
 ## Autonomy (no decision boxes)
 Run end to end. Never use AskUserQuestion or choice boxes. The plan is announced, not approved.
@@ -69,8 +71,8 @@ scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<comma list>" --bri
 
 | Exit | Meaning | Opus does |
 |---|---|---|
-| 0 | Done, passed | Read summary and diff, accept |
-| 10 | `needs-claude-review: <stage>` | Spawn `sonnet-reviewer` (800 lines or fewer) or `opus-reviewer` (above, or hard). Save verdict to `.agc/notes/<task>.md`. `relay.sh --resume <task> --claude-verdict pass|fail --notes .agc/notes/<task>.md` |
+| 0 | Done: only after `--resume --claude-verdict pass` (a Sol PASS gives 10, never 0) | Read summary and diff, accept |
+| 10 | `needs-claude-review: <stage>` (every task, incl. after a Sol PASS) | Spawn `sonnet-reviewer` (800 lines or fewer) or `opus-reviewer` (above, or hard). Save verdict to `.agc/notes/<task>.md`. `relay.sh --resume <task> --claude-verdict pass|fail --notes .agc/notes/<task>.md` |
 | 11 | Ladder exhausted | ASK THE USER |
 | 12 | Step timeout | `log-reader`, then decide |
 | 3 | `waiting: <family> until <time>` | `fallback.md` |
@@ -83,7 +85,7 @@ scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<comma list>" --bri
 
 ## Fallback (details: `fallback.md`)
 Reset time under 5 hours = 5-hour limit: that pool waits, the other keeps working. Later reset = weekly: switch family. No reset time: wait once, then treat as weekly.
-- Gemini weekly drained: Sol medium builds (high for hard), no Codex review, straight to Claude review; fixes Sol, agy Sonnet/Opus, Astra medium.
+- Gemini weekly drained: Sol medium builds (high for hard), no Codex review, straight to Claude review; fixes Sol, agy Sonnet/Opus (Astra consult rule applies after a failed Opus fix).
 - Codex weekly drained: Hydrogen or Neon builds, first Codex review skipped; fixes Neon, agy Sonnet/Opus.
 - agy Claude pool drained: those fixes go to `claude-sonnet-fixer` or `claude-opus-builder`.
 - **Both drained: STOP and ask** ("wait for the reset, or switch to Claude only?"). Claude only is the `Claude only` module, never a standing default.
@@ -135,7 +137,7 @@ Subagents: Agent tool, `subagent_type` = agent name, model as set in the agent f
 
 ## Review
 Changed lines = added + removed from `git diff --numstat` on owned files plus new untracked owned files (the summary reports it).
-- Reviews inside the script are Codex (Sol). Claude reviews happen only on exit 10, or for Claude-built, Terra and Luna work: 800 lines or fewer `sonnet-reviewer`, above 800 and all hard or sensitive `opus-reviewer`.
+- Reviews inside the script are Codex (Sol) and never end a task. Claude reviews happen on exit 10 (every task), or for Claude-built, Terra and Luna work: 800 lines or fewer `sonnet-reviewer`, above 800 and all hard or sensitive `opus-reviewer`.
 - Give the reviewer the header, the acceptance criteria and, on a re-review, the earlier defects. It returns `PASS` or `FAIL` then numbered notes. Non-blocking notes are not sent back unless they break a criterion.
 - Check the summary's "outside owned" paths: each must be owned by another task in the wave. A stray edit to a file nobody owns is a defect for a builder to revert, never for the main session.
 - Never accept "done" on a report alone. Agy and Luna reports are leads: verify what you act on.
@@ -152,7 +154,7 @@ Changed lines = added + removed from `git diff --numstat` on owned files plus ne
 - Hydrogen and Neon ids in `agy models`; headless `--mode accept-edits` behavior.
 - Codex quota error wording and reset-time format; Sol and Astra sharing one pool on Plus.
 - Exit 3 retry (re-running the same call) and the agy concurrency limit.
-- Astra launch after a Claude Opus fix (`codex-run.sh --model astra-medium`).
+- Astra consult launch (`codex-run.sh --consult --model astra-medium`, read-only) after a failed Opus fix.
 
 ## If everything fails
 Only when `agy` and `codex` are both broken, the Claude plan is out of quota, or both families are drained and the user has not answered: stop and tell the user. Do none of the work yourself.
