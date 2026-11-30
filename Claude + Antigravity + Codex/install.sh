@@ -322,12 +322,14 @@ else
   say "NOTE: agy not found. Install it:"
   say "      Mac:     curl -fsSL https://antigravity.google/cli/install.sh | bash"
   say "      Windows: irm https://antigravity.google/cli/install.ps1 | iex"
+  say "      Steps: see README Step 2 and 3 (Install agy, Log in to agy)."
 fi
 if command -v codex >/dev/null 2>&1; then
   say "ok: codex found"
   if codex login status >/dev/null 2>&1; then say "ok: codex is signed in"; else say "NOTE: codex is not signed in (or this codex has no 'login status'). Run: codex login   (choose Sign in with ChatGPT)"; fi
 else
   say "NOTE: codex not found. Install it:  npm i -g @openai/codex   (Mac also: brew install codex)"
+  say "      Steps: see README Step 4 and 5 (Install the Codex CLI, Log in to Codex)."
 fi
 
 # 8. Done
