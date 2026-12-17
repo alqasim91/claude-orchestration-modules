@@ -9,7 +9,7 @@
 # Examples:
 #   scripts/agy-run.sh --model hydrogen --task w1-pages-m1 --owns "site/about.html" --brief .m10/briefs/w1-pages-m1.md
 #   scripts/agy-run.sh --model hydrogen --task w1-home --owns "site/index.html" --brief .m10/briefs/w1-home.md
-#   scripts/agy-run.sh --model hydrogen-high --no-fallback --task w1-home-r1 --owns "site/index.html" --brief .m10/briefs/w1-home-r1.md
+#   scripts/agy-run.sh --model neon-medium --no-fallback --task w1-home-r1 --owns "site/index.html" --brief .m10/briefs/w1-home-r1.md
 #   scripts/agy-run.sh --model neon --task w2-engine --owns "src/engine.js" --brief .m10/briefs/w2-engine.md   (hard task)
 #   scripts/agy-run.sh --model hydrogen-low --task s1-links --owns none --brief .m10/briefs/s1-links.md   (read-only scout)
 # --exact is still accepted but does nothing now (no chain depends on it).
@@ -20,7 +20,7 @@
 # goes ahead unscoped and the report says so (use --owns none for a read-only hydrogen-low scout).
 # Hydrogen = gemini-4-hydrogen-<low|medium|high|xhigh>, Neon = gemini-4-neon-<low|medium|high|xhigh>, Carbon = gemini-4-carbon-<medium|high>
 # (never low or xhigh: refused, exit 2). The alias `hydrogen` means medium, `neon` and `carbon` mean high; a suffix (`neon-xhigh`,
-# `hydrogen-high`) picks another effort. Every other alias defaults to medium.
+# `neon-medium`) picks another effort. Every other alias defaults to medium.
 #
 # Exit codes:
 #   0 success (report printed)

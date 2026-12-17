@@ -1,6 +1,6 @@
 # Claude + Antigravity (Hydrogen): Hydrogen builds, Neon takes the hard tasks, Carbon is the escalation
 
-**How it works in one paragraph:** Gemini 4 Hydrogen (medium) builds every non-design task, whether Opus can split it into exact mini-tasks or not. Gemini 4 Neon takes the hard tasks and the second fix try for Hydrogen's work. Gemini 4 Carbon (high) is the escalation: the fix step after Neon fails review, and long-horizon hard-reasoning tasks (slower and costlier, so used sparingly). All Gemini models (Hydrogen, Neon, Carbon) share ONE quota, so there is no Gemini fallback when it runs out; agy Sonnet is the only one. Hydrogen low only scouts (read-only). Hydrogen scored below Neon on one index (secondary source, unverified) and is reported as weaker on terminal and long-horizon tasks.
+**How it works in one paragraph:** Gemini 4 Hydrogen (medium) builds every non-design task, whether Opus can split it into exact mini-tasks or not. Gemini 4 Neon takes the hard tasks and the first fix try for Hydrogen's work; Opus medium is the second. Gemini 4 Carbon (high) is the escalation: the fix step after Neon fails review, and long-horizon hard-reasoning tasks (slower and costlier, so used sparingly). All Gemini models (Hydrogen, Neon, Carbon) share ONE quota, so there is no Gemini fallback when it runs out; agy Sonnet is the only one. Hydrogen low only scouts (read-only). Hydrogen scored below Neon on one index (secondary source, unverified) and is reported as weaker on terminal and long-horizon tasks.
 Not sure which module to use? Pick this one if you have Claude Pro and Google AI Pro. Argon and Flash are no longer offered in Antigravity, so this is the Antigravity module to use.
 
 Claude Opus is the boss. It splits your request into tasks, and each task into small mini-tasks when it can write an exact spec for every piece. Builds go out through the Antigravity CLI (`agy`), straight from a script (`scripts/agy-run.sh`) with no helper agent in between, and run at the same time. Launching an Antigravity model costs no Claude usage. Design, reviews and the later fix steps stay on your Claude plan.
@@ -15,7 +15,7 @@ Claude Opus is the boss. It splits your request into tasks, and each task into s
 | FrontierCode | n/a | 44.4% | n/a | n/a |
 | Price per M tokens (in / out) | $1.50 / $7.50 | $3 / $15 | not listed here | not listed here |
 | Quota pool | Gemini Models | Gemini Models | Gemini Models | Claude plan |
-| Role in this module | default builder (medium), first fix try (high), scouting (low) | hard tasks, second fix try | fix try after Neon, long-horizon tasks | design, reviews, fixes (Claude plan) |
+| Role in this module | default builder (medium), scouting (low) | hard tasks, first fix try for Hydrogen's work (medium) | fix try after Neon, long-horizon tasks | design, reviews, fixes (Claude plan) |
 
 Secondary and unverified: these numbers come from third-party benchmark pages and press (Artificial Analysis, Terminal-Bench), not from this module's tests. Only figures that Google or Antigravity published themselves count as primary, and none are claimed here. Treat the table as a reason for the routing, not as proof. The safety switch exists because real quality on your code may differ. Every Gemini model (Hydrogen, Neon, Carbon and the Orchestrator model) shares ONE Antigravity quota (a weekly limit plus a 5-hour limit, as shown on the Antigravity usage screen of the Google AI Pro plan). Hard Neon work therefore spends the same budget as Hydrogen builds, and Carbon (about 2x slower, 2x the cost per task) burns it fastest: use it sparingly.
 
@@ -48,7 +48,7 @@ Claude unzips the files, asks you one question (may it edit files without asking
 - Starts git and makes a first commit if the folder has none. It never touches your `.env` files.
 - Checks that `agy` is installed and offers to install it if not.
 
-`agy` should list these models (the full list also has `-low`, `-medium`, `-high` and, for Hydrogen and Neon, `-xhigh` variants; Carbon has `-medium` and `-high` only): `gemini-4-hydrogen-medium` (default builder), `gemini-4-hydrogen-high` (first fix try), `gemini-4-hydrogen-low` (scouting), `gemini-4-neon-high` (hard tasks), `gemini-4-carbon-high` (escalation), `claude-sonnet-5-5-medium`, `claude-opus-5-5-medium`. Claude checks this and tells you in plain words if one is missing.
+`agy` should list these models (the full list also has `-low`, `-medium`, `-high` and, for Hydrogen and Neon, `-xhigh` variants; Carbon has `-medium` and `-high` only): `gemini-4-hydrogen-medium` (default builder), `gemini-4-hydrogen-low` (scouting), `gemini-4-neon-medium` (first fix try), `gemini-4-neon-high` (hard tasks), `gemini-4-carbon-high` (escalation), `claude-sonnet-5-5-medium`, `claude-opus-5-5-medium`. Claude checks this and tells you in plain words if one is missing.
 
 ## Step 3. Try it
 Start a new session in the project folder, choose Opus, and paste a prompt from `claude-antigravity-hydrogen/test-prompt.md` (**Prompt A**, the Driftwood site, or **Prompt B**, the Orbit Catch game), unchanged. Watch for: a task plan table first, the design shell built by `claude-sonnet-builder` or `claude-opus-builder` (never by `agy`), page and script tasks built by Hydrogen medium (split into mini-tasks where Opus can spec them exactly) and launched together, hard tasks on Neon, ONE Sonnet review per task (after all its mini-tasks), and a short final message. The main chat itself edits no project files and reads no full diff.
@@ -64,14 +64,14 @@ The installer adds an allow-list to `.claude/settings.json`: the runner script, 
 | Who | Role |
 |---|---|
 | **Opus** (your Claude session) | The boss. Only plans and judges: launches sub-agents, reads their short reports, and never edits files, runs builds or reads a full diff. |
-| **Hydrogen medium** (`gemini-4-hydrogen-medium`, alias `hydrogen`) | The default builder for every non-design task: exact mini-tasks or bulk work. Hydrogen high (`hydrogen-high`) is fix step 1 for its work, Hydrogen low (`hydrogen-low`) scouts. Never reviews. |
-| **Neon** (`gemini-4-neon-high`, alias `neon`) | Hard tasks (high; `neon-xhigh` for the hardest), terminal-heavy or long-horizon work, fix step 2 for Hydrogen-built work, and every new build once the Hydrogen safety switch trips. Same quota pool as Hydrogen. |
+| **Hydrogen medium** (`gemini-4-hydrogen-medium`, alias `hydrogen`) | The default builder for every non-design task: exact mini-tasks or bulk work. Hydrogen low (`hydrogen-low`) scouts. Neon medium is fix step 1 for its work. Never reviews. |
+| **Neon** (`gemini-4-neon-high`, alias `neon`) | Hard tasks (high; `neon-xhigh` for the hardest), terminal-heavy or long-horizon work, fix steps 1 (medium) and 2 (high) for Hydrogen-built work, and every new build once the Hydrogen safety switch trips. Same quota pool as Hydrogen. |
 | **Carbon** (`gemini-4-carbon-high`, alias `carbon`; `carbon-medium` exists, never low or xhigh) | The escalation. Fix step after Neon fails review, and long-horizon hard-reasoning tasks. About 2x slower and 2x the cost per task of Neon, same quota pool: use sparingly. Never reviews or designs. |
 | **Sonnet / Opus via agy** | Specialists for non-design builds. Sonnet for careful edits and docs. Opus for hard multi-file work. Small pools. |
 | **`scripts/agy-run.sh`** | The runner script. Sends one task or mini-task to one Antigravity model, follows the fallback chain, and reports what changed. It refuses design. |
 | **`claude-sonnet-builder`** | Design shells and first drafts (Sonnet high). Fix step 3 for work Neon built, step 2 for work Carbon, agy Sonnet or agy Opus built. |
-| **`claude-opus-builder`** | Sensitive work (migrations, access policies, money and stock functions, auth, crypto) and the most important designs (Opus medium). Last fix step: step 3 for agy-built work, step 4 for Neon-built work, step 5 for Hydrogen-built work. |
-| **`claude-sonnet-fixer`** | Fix step 4 for Hydrogen-built work (Sonnet medium), earlier if the Gemini steps are skipped. Fixes only. |
+| **`claude-opus-builder`** | Sensitive work (migrations, access policies, money and stock functions, auth, crypto) and the most important designs (Opus medium). Last fix step: step 3 for agy-built work, step 4 for Neon-built work, step 2 for Hydrogen-built work. |
+| **`claude-sonnet-fixer`** | Not in the current fix ladders (Sonnet medium, fixes only). Kept for Claude only mode. |
 | **`sonnet-reviewer`** | Reads one task's diff of 400 changed lines or fewer. Returns PASS or FAIL. |
 | **`opus-reviewer`** | Reads one task's diff of more than 400 changed lines (Opus medium). Returns PASS or FAIL. |
 | **`claude-haiku-builder`** | Tiny, exactly described edits. In Claude only mode: easy builds. |
@@ -111,11 +111,11 @@ Opus counts the changed lines of the task (added plus removed, plus new files). 
 Same rule for every builder, `claude-opus-builder` included. The main chat never reads the full diff, only the verdict. No Antigravity model ever reviews. If a fix pushes a task over 400, the next review moves up to `opus-reviewer`.
 
 ## When a review fails
-Up to 3 steps (4 for Neon-built work, 5 for Hydrogen-built work). Who fixes depends on who built it (the model that actually ran).
+Up to 3 steps (4 for Neon-built work, 2 for Hydrogen-built work). Who fixes depends on who built it (the model that actually ran).
 
 | Built by | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
 |---|---|---|---|---|---|
-| Hydrogen (medium) | Hydrogen high (`gemini-4-hydrogen-high`) | Neon high (`gemini-4-neon-high`) | Carbon high (`gemini-4-carbon-high`) | `claude-sonnet-fixer` (Sonnet medium) | `claude-opus-builder` (Opus medium) |
+| Hydrogen (medium) | Neon medium (`gemini-4-neon-medium`) | `claude-opus-builder` (Opus medium) | record and continue | - | - |
 | Neon (hard task) | Neon (same effort) | Carbon high | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - |
 | Carbon, agy Sonnet or agy Opus | the same model | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - | - |
 | `claude-sonnet-builder` (design) | the same agent | `claude-opus-builder` | record and continue | - | - |

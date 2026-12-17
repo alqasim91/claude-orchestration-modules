@@ -65,7 +65,7 @@ Print: files created, whether the self-check passed, issues found and fixed, and
 - Every non-design build task went to Hydrogen medium (`--model hydrogen`). Tasks that split appear as Hydrogen-medium tasks with mini-tasks (`-m1`, `-m2`, ... about 4 each, same-file mini-tasks in sequence, briefs that point to the shared contract file); tasks Opus could not spec exactly appear as one Hydrogen task. Neon appears only for hard tasks; Carbon only for long-horizon tasks or after a Neon fix failed (never low or xhigh).
 - The scout checks (links, accessibility, leftover text) went to Hydrogen low (`--model hydrogen-low --owns none`, read-only), and Opus verified what they reported before anything was changed.
 - Every task that edits files got a reviewer sub-agent. Each task was reviewed ONCE, after all its mini-tasks finished, never per mini-task. `sonnet-reviewer` reviewed it with 400 changed lines or fewer (combined diff); `opus-reviewer` (a sub-agent) reviewed it above 400, and the main chat never read a full diff. No agy model reviewed anything.
-- A failed review of Hydrogen-built work went to Hydrogen high first (`--model hydrogen-high`, `<task>-r1`, with the whole task diff and defect list), then Neon high (`-r2`), then Claude Sonnet medium (`claude-sonnet-fixer`), then Claude Opus medium, and `.claude/m10/fix-ladders.md` was read first. Drained steps were skipped.
+- A failed review of Hydrogen-built work went to Neon medium first (`--model neon-medium`, `<task>-r1`, with the whole task diff and defect list), then Claude Opus medium (`claude-opus-builder`, `-r2`), and `.claude/m10/fix-ladders.md` was read first. Drained steps were skipped.
 - If more than 1 in 3 Hydrogen-built tasks failed their first review (from the 3rd reviewed task on), the plan says the Hydrogen safety switch tripped and new tasks go to Neon high, and `.m10/last-run.md` repeats it.
 - The final message to the user is at most 8 short lines (what was built, what is open, who did the work, what you must decide, "Details: .m10/last-run.md") plus the "Elapsed: Xm Ys" line. The per-wave table is in `.m10/last-run.md`.
 
@@ -78,7 +78,7 @@ mkdir -p .claude/agy-quota
 printf 'until=2099-01-01T00:00:00Z\nreason=test\n' > .claude/agy-quota/gemini-pool
 ```
 
-Paste Prompt A. `scripts/agy-run.sh --status` should list the marker `gemini-pool` (the shared marker covers every Gemini model). The plan still launches `--model hydrogen`; the report of each build run shows `fallbacks: skipped: marker on gemini-4-hydrogen-medium` and `model that ran: claude-sonnet-5-5-medium` (agy Sonnet, the only fallback). No other Gemini model (Neon, Carbon) is tried as a fallback, and no question comes to you. A failed review should skip Hydrogen, Neon and Carbon and start at `claude-sonnet-fixer` (`-r4`).
+Paste Prompt A. `scripts/agy-run.sh --status` should list the marker `gemini-pool` (the shared marker covers every Gemini model). The plan still launches `--model hydrogen`; the report of each build run shows `fallbacks: skipped: marker on gemini-4-hydrogen-medium` and `model that ran: claude-sonnet-5-5-medium` (agy Sonnet, the only fallback). No other Gemini model (Neon, Carbon) is tried as a fallback, and no question comes to you. A failed review should skip Neon and start at `claude-opus-builder` (`-r2`).
 
 Then drain agy Sonnet as well and paste Prompt A again:
 
@@ -86,4 +86,4 @@ Then drain agy Sonnet as well and paste Prompt A again:
 printf 'until=2099-01-01T00:00:00Z\nreason=test\n' | tee .claude/agy-quota/claude-sonnet-5-5-medium > /dev/null
 ```
 
-`--status` should list two markers. The design shell still goes to a Claude builder. Opus should ask ONE question once everything else has run: "Antigravity is drained for the Gemini models and Sonnet. Wait for the reset, or switch to Claude only?". It must not pick for you. With the Gemini pool drained, a failed Hydrogen-built task should start its fix at `claude-sonnet-fixer`. Delete the marker files when you are done: `rm .claude/agy-quota/*`.
+`--status` should list two markers. The design shell still goes to a Claude builder. Opus should ask ONE question once everything else has run: "Antigravity is drained for the Gemini models and Sonnet. Wait for the reset, or switch to Claude only?". It must not pick for you. With the Gemini pool drained, a failed Hydrogen-built task should start its fix at `claude-opus-builder`. Delete the marker files when you are done: `rm .claude/agy-quota/*`.
