@@ -72,8 +72,8 @@ The installer adds an allow-list to `.claude/settings.json`: the runner script, 
 | **`claude-sonnet-builder`** | Design shells and first drafts (Sonnet high). Fix step 3 for work Neon built, step 2 for work Carbon, agy Sonnet or agy Opus built. |
 | **`claude-opus-builder`** | Sensitive work (migrations, access policies, money and stock functions, auth, crypto) and the most important designs (Opus medium). Last fix step: step 3 for agy-built work, step 4 for Neon-built work, step 2 for Hydrogen-built work. |
 | **`claude-sonnet-fixer`** | Not in the current fix ladders (Sonnet medium, fixes only). Kept for Claude only mode. |
-| **`sonnet-reviewer`** | Reads one task's diff of 400 changed lines or fewer. Returns PASS or FAIL. |
-| **`opus-reviewer`** | Reads one task's diff of more than 400 changed lines (Opus medium). Returns PASS or FAIL. |
+| **`sonnet-reviewer`** | Not used now: every review goes to `opus-reviewer`. |
+| **`opus-reviewer`** | Reads every task's diff (Opus medium, a fresh sub-agent). Returns PASS or FAIL. |
 | **`claude-haiku-builder`** | Tiny, exactly described edits. In Claude only mode: easy builds. |
 | **`scout`** | Claude only mode only: all read-only work. |
 
@@ -101,21 +101,15 @@ Everything in the Claude rows runs on your Claude plan. No Antigravity model eve
 - **Design never goes to Antigravity** (not Hydrogen, Neon or Carbon). Shells and first design drafts always go to a Claude builder.
 
 ## Who reviews
-Opus counts the changed lines of the task (added plus removed, plus new files). A task built from mini-tasks is reviewed ONCE, after all its mini-tasks finish, on the combined diff, never per mini-task.
-
-| Changed lines | Reviewer |
-|---|---|
-| 400 or fewer | `sonnet-reviewer` |
-| More than 400 | `opus-reviewer` (Opus medium) |
-
-Same rule for every builder, `claude-opus-builder` included. The main chat never reads the full diff, only the verdict. No Antigravity model ever reviews. If a fix pushes a task over 400, the next review moves up to `opus-reviewer`.
+Every task is reviewed by `opus-reviewer` (Opus medium, a fresh sub-agent), whatever its size and whoever built it, `claude-opus-builder` included. A task built from mini-tasks is reviewed ONCE, after all its mini-tasks finish, on the combined diff. Opus high is never used. The main chat never reads the full diff, only the verdict. No Antigravity model ever reviews.
 
 ## When a review fails
-Up to 3 steps (4 for Neon-built work, 2 for Hydrogen-built work). Who fixes depends on who built it (the model that actually ran).
+Up to 3 steps (4 for Neon-built work, 2 for Hydrogen-built work). Opus builds Hydrogen tasks on medium by default and picks Hydrogen high for tasks that need more reasoning but are not hard enough for Neon; each has its own two-step ladder. Who fixes depends on who built it (the model that actually ran).
 
 | Built by | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
 |---|---|---|---|---|---|
-| Hydrogen (medium) | Neon medium (`gemini-4-neon-medium`) | `claude-opus-builder` (Opus medium) | record and continue | - | - |
+| Hydrogen medium | Neon medium (`gemini-4-neon-medium`) | `claude-opus-builder` (Opus medium) | record and continue | - | - |
+| Hydrogen high | Neon high (`gemini-4-neon-high`) | `claude-opus-builder` (Opus medium) | record and continue | - | - |
 | Neon (hard task) | Neon (same effort) | Carbon high | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - |
 | Carbon, agy Sonnet or agy Opus | the same model | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - | - |
 | `claude-sonnet-builder` (design) | the same agent | `claude-opus-builder` | record and continue | - | - |
@@ -135,7 +129,7 @@ Opus keeps score. From the 3rd reviewed Hydrogen-built task on, if more than 1 i
 - **Pools.** All Gemini models (Hydrogen, Neon, Carbon) share one quota with a single marker (`.claude/agy-quota/gemini-pool`): when one hits its limit, all are skipped. A "not available" error marks only that model. agy Sonnet and Opus have their own markers. The 6-hour reset in the markers is a guess (the script uses the reset time agy prints when it can read one). Delete `gemini-pool` to clear the Gemini pool.
 - **Every model in the chain drained?** Builds use the chain Hydrogen, agy Sonnet; hard tasks use Neon (or Carbon), agy Sonnet. Everything that can still run (design, sensitive work, reviews, Claude fixes) runs; builds whose whole chain is drained are held, and Opus asks you ONE question naming only the models that were actually in that chain, for example **"Antigravity is drained for the Gemini models and Sonnet. Wait for the reset, or switch to Claude only?"** It never switches on its own.
 - **Only part of a chain drained?** No question: the chain above covers it and the report says which model ran.
-- **Claude only mode.** Claude builds the rest, with no Antigravity. Opus scores each task, then picks `claude-haiku-builder` (easy), `claude-sonnet-builder` (normal and design) or `claude-opus-builder` (hardest). Read-only work goes to `scout`. Reviews use the same 400-line rule.
+- **Claude only mode.** Claude builds the rest, with no Antigravity. Opus scores each task, then picks `claude-haiku-builder` (easy), `claude-sonnet-builder` (normal and design) or `claude-opus-builder` (hardest). Read-only work goes to `scout`. Reviews are still `opus-reviewer` (Opus medium).
 
 # Part 3: Good to know
 

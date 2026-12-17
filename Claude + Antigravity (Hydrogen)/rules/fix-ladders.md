@@ -5,14 +5,15 @@ When a task fails review, send the defect list to the next step of the ladder fo
 
 | Built by | r1 | r2 | r3 | r4 | r5 |
 |---|---|---|---|---|---|
-| Hydrogen (default route) | **Neon medium** (`agy-run.sh --model neon-medium --no-fallback`) | `claude-opus-builder` (Opus medium), then record and continue | - | - | - |
+| Hydrogen medium (default route) | **Neon medium** (`agy-run.sh --model neon-medium --no-fallback`) | `claude-opus-builder` (Opus medium), then record and continue | - | - | - |
+| Hydrogen high (Opus picked high) | **Neon high** (`agy-run.sh --model neon --no-fallback`) | `claude-opus-builder` (Opus medium), then record and continue | - | - | - |
 | Neon (hard task, any effort) | **Neon** (the same model and effort, `--no-fallback`) | **Carbon high** (`--model carbon-high --no-fallback`) | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - |
 | Carbon (long-horizon task), agy Sonnet or agy Opus | the same agy model (`agy-run.sh --no-fallback`) | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - | - |
 | `claude-sonnet-builder` (design) | the same agent | `claude-opus-builder` | record and continue | - | - |
 | `claude-opus-builder` (design or sensitive) | the same agent | record and continue | - | - | - |
 | `claude-haiku-builder` (tiny edit) | the same agent | `claude-sonnet-builder` | `claude-opus-builder` | - | - |
 
-- Hydrogen-built ladder, exactly: Neon medium, then Opus medium (`claude-opus-builder`), then record and continue. Neon-built: Neon, then Carbon high, then Sonnet high, then Opus medium. Skip drained steps. Neon is stronger than Hydrogen, so it fixes Hydrogen's work on the first try; if that fails, Opus medium takes over. Carbon is slower (about 2x) and burns the pool faster, so it is used only after Neon failed review; never `carbon-low` or `carbon-xhigh` (they do not exist for fixes).
+- Hydrogen-built ladders, exactly: built on medium: Neon medium, then Opus medium (`claude-opus-builder`); built on high: Neon high, then Opus medium. Then record and continue. Every review is `opus-reviewer` (Opus medium); never Opus high. Neon-built: Neon, then Carbon high, then Sonnet high, then Opus medium. Skip drained steps. Neon is stronger than Hydrogen, so it fixes Hydrogen's work on the first try; if that fails, Opus medium takes over. Carbon is slower (about 2x) and burns the pool faster, so it is used only after Neon failed review; never `carbon-low` or `carbon-xhigh` (they do not exist for fixes).
 - **Gemini pool drained** (fresh `gemini-pool` marker, or exit 3 on any Gemini fix): every Gemini step (Hydrogen, Neon, Carbon) is out, all in one pool, and there is no Gemini replacement. Go straight to the Claude steps (Hydrogen-built: `claude-opus-builder`; Neon-built: `claude-sonnet-builder` then `claude-opus-builder`).
 - Hydrogen safety switch tripped (`safety-switch.md`)? Skip the Hydrogen step for fixes as well: start at Neon high.
 - Hydrogen, Neon and Carbon never review; a read-only Hydrogen-low scout never builds or fixes. Never use another agy model for these fixes.

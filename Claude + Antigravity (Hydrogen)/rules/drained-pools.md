@@ -35,7 +35,7 @@ Route each remaining task. First match wins:
 
 Rules:
 - Tasks already accepted from agy stay as they are. A task cut off by a drain may be partly edited: add to its brief "An agy run may have partly edited the owned files before it stopped. Inspect them first, then finish the task."
-- Reviews: the usual 400-line rule (`sonnet-reviewer` up to 400 changed lines, `opus-reviewer` above).
+- Reviews: `opus-reviewer` (Opus medium) for every task, as usual.
 - Fix ladder: round 1 the same agent, round 2 the next tier up (haiku -> `claude-sonnet-builder` -> `claude-opus-builder`), round 3 `claude-opus-builder`, then record and continue. An opus-builder task stays on opus-builder.
 - Concurrency: total 4, no per-model caps. Plan lines end with `(Claude only mode)`. `.m10/last-run.md` lists which tasks ran in Claude only mode.
 - Stay in Claude only mode for the rest of the session unless the user says to retry agy.

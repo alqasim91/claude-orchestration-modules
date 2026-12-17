@@ -22,8 +22,8 @@ Model IDs confirmed from the user's `agy models` output: Hydrogen `gemini-4-hydr
 | `claude-sonnet-fixer` | sonnet, effort medium | Not in the current fix ladders (kept for Claude only mode and your own routing). Fixes only |
 | `claude-haiku-builder` | haiku | Tiny, exactly described edits (Routing 3). Claude only mode: easy, tool-verifiable build tasks |
 | `scout` | haiku | Claude only mode only: all read-only work, with file:line or URL evidence. Never edits |
-| `sonnet-reviewer` | sonnet | Reviews ONE task's diff of 400 changed lines or fewer (`claude-opus-builder` work included), read-only. Returns PASS or FAIL |
-| `opus-reviewer` | opus, effort medium | Reviews ONE task's diff of more than 400 changed lines, read-only, so the main session never reads a full diff. Returns PASS or FAIL with a numbered defect list |
+| `sonnet-reviewer` | sonnet | Not used in this module now: every review goes to `opus-reviewer`. Kept so older setups still load |
+| `opus-reviewer` | opus, effort medium | Reviews EVERY task's diff, any size, read-only, so the main session never reads a full diff. Returns PASS or FAIL with a numbered defect list |
 
 # Quota pools (confirmed from the user's Antigravity usage screen on the Google AI Pro plan, 2026-11-19)
 - **Gemini Models**: ALL Gemini models (Gemini 4 Neon, Carbon, Hydrogen and Orchestrator (Neon)) share ONE pool with a weekly limit and a 5-hour limit (user decision 2026-11-24). One drained = all drained, so there is no Gemini fallback. Marker: `gemini-pool`. A "not available" error marks only that model.
