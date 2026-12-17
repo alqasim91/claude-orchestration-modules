@@ -6,12 +6,12 @@ IDs: Hydrogen `gemini-4-hydrogen-<effort>`, Neon `gemini-4-neon-<effort>` (Hydro
 
 | Alias | Model | Use for | Pool |
 |---|---|---|---|
-| hydrogen | `gemini-4-hydrogen-high` | **Default builder** for every non-design build task. Fix rung 1. Never reviews | Gemini pool (`gemini-pool`) |
+| hydrogen | `gemini-4-hydrogen-medium` (fix rung 1 at `gemini-4-hydrogen-high`) | **Default builder** for every non-design build task. Fix rung 1. Never reviews | Gemini pool (`gemini-pool`) |
 | neon | `gemini-4-neon-high` (`-xhigh` only for the hardest) | **Hard tasks**, and fix rung 2 for Hydrogen work. Never reviews, never designs. Sol never fixes Neon work | Gemini pool (same one) |
 | sonnet | agy Claude Sonnet 5.5 | **Fixes only**, late rungs. Never builds, never reviews | agy Claude pool (`claude-pool`) |
 | opus | agy Claude Opus 5.5 | **Fixes only**, last agy rung. Never builds, never reviews | agy Claude pool (same one) |
 
-No Carbon, Argon or Flash. One `gemini-pool` marker covers every `gemini-*` model: one drained, all drained. Scouting is Codex Luna, not Gemini.
+No Carbon. One `gemini-pool` marker covers every `gemini-*` model: one drained, all drained. Scouting is Codex Luna, not Gemini.
 
 # Codex models (`codex exec`, via `relay.sh` or `codex-run.sh`)
 

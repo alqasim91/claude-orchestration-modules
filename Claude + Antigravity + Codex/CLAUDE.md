@@ -30,14 +30,14 @@ Guards that hold even if a file is not read:
 
 ## Models and routes (details: `models.md`, `fix-ladders.md`)
 Plans: ChatGPT Plus, Google AI Pro, Claude Pro.
-- **Hydrogen** (`gemini-4-hydrogen-high`): default builder. **Neon** (`gemini-4-neon-high`; xhigh only for the hardest): hard tasks. No Carbon, Argon or Flash.
+- **Hydrogen** (`gemini-4-hydrogen-medium`): default builder; its own fix runs at `gemini-4-hydrogen-high`. **Neon** (`gemini-4-neon-high`; xhigh only for the hardest): hard tasks. No Carbon.
 - **Codex Sol** (`gpt-6.2-sol`): reviews agy work read-only (medium on Hydrogen work, **high on Neon work and hard tasks**) and fixes Hydrogen work. **Terra** docs and content, **Luna** scouting and mechanical edits. **Astra** (`gpt-6.2-astra`): read-only consultant only (advice, never code or edits), medium, never high, at most once per task.
 - **agy Sonnet and Opus**: fixes only, never build or review.
 - **Claude Pro**: `sonnet-reviewer` for 800 changed lines or fewer, `opus-reviewer` above 800 and for every hard or sensitive task. `log-reader` (Haiku low) only on failure or timeout.
 
 | Task | Route (every fix is followed by a review) |
 |---|---|
-| Hydrogen | Hydrogen high builds, Sol medium reviews, Hydrogen fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER. Any Sol PASS jumps straight to the Claude review |
+| Hydrogen | Hydrogen medium builds, Sol medium reviews, Hydrogen high fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER. Any Sol PASS jumps straight to the Claude review |
 | Neon | Neon builds, **Sol high** reviews, Neon fixes, Sol reviews, **Claude review**, agy Sonnet/Opus fixes, Claude reviews, ASK THE USER. Never Sol medium on Neon work. Any Sol PASS jumps straight to the Claude review |
 | Astra | Consultant only, once per task: when an agy Opus or Claude Opus fix fails its first Claude review, Astra medium reads the diff and notes read-only and writes advice to `.agc/notes/<task>-astra.md`; the same Opus fixer retries once with it; Claude reviews; still FAIL: ASK THE USER. Never writes or edits. Codex drained: no Astra |
 

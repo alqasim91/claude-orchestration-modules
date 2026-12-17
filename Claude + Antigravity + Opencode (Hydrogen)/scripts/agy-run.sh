@@ -7,13 +7,11 @@
 #   scripts/agy-run.sh --status
 #
 # Aliases -> agy model ids (edit alias_id below and CLAUDE.md together):
-#   hydrogen        -> gemini-4-hydrogen-high    DEFAULT BUILDER. --owns none is refused
-#   hydrogen-high   -> gemini-4-hydrogen-high    same as hydrogen
-#   hydrogen-medium -> gemini-4-hydrogen-medium  builds, lighter effort
-#   hydrogen-low    -> gemini-4-hydrogen-low     builds, trivial work
-#   hydrogen-xhigh  -> gemini-4-hydrogen-xhigh   builds, heaviest Hydrogen effort
-#   flash      -> gemini-3.8-flash-medium    read-only scouting. --owns must be none
-#   flash-low  -> gemini-3.8-flash-low       read-only lookups. --owns must be none
+#   hydrogen        -> gemini-4-hydrogen-medium  DEFAULT BUILDER (medium effort). --owns none is refused
+#   hydrogen-medium -> gemini-4-hydrogen-medium  same as hydrogen
+#   hydrogen-high   -> gemini-4-hydrogen-high    fix step 1 for Hydrogen-built work (one effort step up). --owns none is refused
+#   hydrogen-low    -> gemini-4-hydrogen-low     builds trivial work, OR read-only scouting with --owns none (scout fallback)
+#   hydrogen-xhigh  -> gemini-4-hydrogen-xhigh   builds, heaviest Hydrogen effort. --owns none is refused
 #   neon        -> gemini-4-neon-high        HARD TASKS and fix steps. --owns none is refused
 #   neon-high   -> gemini-4-neon-high        same as neon
 #   neon-xhigh  -> gemini-4-neon-xhigh       the hardest tasks, heaviest effort
@@ -25,7 +23,7 @@
 #   sonnet     -> claude-sonnet-5-5-medium   fix tasks only: slug ends in -r1..-r5 and --owns is not none
 #   opus       -> claude-opus-5-5-medium     fix tasks only: same rule
 # One model per call. There is no chain walk: the main session re-routes.
-# Flash never builds (it shares the Hydrogen quota, so it is no fallback): Flash is read-only scouting only.
+# Read-only scouting on agy: hydrogen-low with --owns none only. It is no build fallback (same Gemini pool).
 #
 # Exit codes:
 #   0 success (report printed)
@@ -69,16 +67,14 @@ CONC_RE='concurrent|too many sessions|another session|already running|locked'
 
 alias_id() {   # prints the agy model id for an alias, or returns 1
   case "$1" in
-    hydrogen|hydrogen-high) echo "gemini-4-hydrogen-high" ;;
-    hydrogen-medium) echo "gemini-4-hydrogen-medium" ;;
+    hydrogen|hydrogen-medium) echo "gemini-4-hydrogen-medium" ;;
+    hydrogen-high)   echo "gemini-4-hydrogen-high" ;;
     hydrogen-low)    echo "gemini-4-hydrogen-low" ;;
     hydrogen-xhigh)  echo "gemini-4-hydrogen-xhigh" ;;
     neon|neon-high) echo "gemini-4-neon-high" ;;
     neon-xhigh)  echo "gemini-4-neon-xhigh" ;;
     neon-medium) echo "gemini-4-neon-medium" ;;
     neon-low)    echo "gemini-4-neon-low" ;;
-    flash)      echo "gemini-3.8-flash-medium" ;;
-    flash-low)  echo "gemini-3.8-flash-low" ;;
     carbon|carbon-high) echo "gemini-4-carbon-high" ;;
     carbon-medium) echo "gemini-4-carbon-medium" ;;
     sonnet)     echo "claude-sonnet-5-5-medium" ;;
@@ -121,7 +117,7 @@ marker_until() {    # prints the until time (UTC ISO) if the model's marker is a
   return 0
 }
 
-# Gemini quota pool: ALL Gemini models (Neon, Carbon, Hydrogen, Flash) share ONE quota (weekly + 5-hour limits; user decision
+# Gemini quota pool: ALL Gemini models (Neon, Carbon, Hydrogen) share ONE quota (weekly + 5-hour limits; user decision
 # 2026-11-24). When one of them is drained, all are. The pool has ONE marker, `gemini-pool`.
 # agy Sonnet/Opus (Claude and GPT pool) are a separate pool with a per-model marker.
 pool_of() { case "$1" in gemini-*) echo gemini-pool ;; esac; }
@@ -184,13 +180,13 @@ fi
 # ---- Refusals (exit 2, nothing runs) ----
 ID=$(alias_id "$MODEL") || die "refused: model not allowed in this module ($MODEL)"
 case "$MODEL" in
+  hydrogen-low)
+    # read-only scouting (--owns none) or trivial builds (real --owns). A read-only run never fixes or reviews
+    if [ $READONLY -eq 1 ] && [[ "$TASK" =~ -r[1-9]$ ]]; then die "refused: read-only scouting never fixes or reviews (slug $TASK looks like a fix round)"; fi ;;
   hydrogen|hydrogen-*)
-    [ $READONLY -eq 0 ] || die "refused: $MODEL builds need a real --owns list (use OpenCode scout or flash for read-only scouting)" ;;
+    [ $READONLY -eq 0 ] || die "refused: $MODEL builds need a real --owns list (use OpenCode scout, or hydrogen-low with --owns none, for read-only scouting)" ;;
   neon|neon-*|carbon|carbon-*)
-    [ $READONLY -eq 0 ] || die "refused: $MODEL builds need a real --owns list (use OpenCode scout or flash for read-only scouting)" ;;
-  flash|flash-low)
-    [ $READONLY -eq 1 ] || die "refused: $MODEL is read-only scouting, --owns must be none (Flash never builds)"
-    if [[ "$TASK" =~ -r[1-9]$ ]]; then die "refused: Flash never fixes or reviews (slug $TASK looks like a fix round)"; fi ;;
+    [ $READONLY -eq 0 ] || die "refused: $MODEL builds need a real --owns list (use OpenCode scout, or hydrogen-low with --owns none, for read-only scouting)" ;;
   sonnet|opus)
     if [ $READONLY -eq 1 ] || ! [[ "$TASK" =~ -r[1-5]$ ]]; then die "refused: sonnet/opus are fix-only (slug ends in -r1..-r5, owns is not none)"; fi ;;
 esac

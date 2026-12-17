@@ -10,7 +10,7 @@ Claude Opus is the boss. It never edits files, not even a one-liner, and never r
 
 | Model | Runs through | Role |
 |---|---|---|
-| Hydrogen high (`gemini-4-hydrogen-high`, alias `hydrogen`) | `agy` | Default builder. Fixes its own work once. Never reviews. |
+| Hydrogen medium (`gemini-4-hydrogen-medium`, alias `hydrogen`) | `agy` | Default builder. Fixes its own work once, at high (`gemini-4-hydrogen-high`). Never reviews. |
 | Neon high (`gemini-4-neon-high`, alias `neon`) | `agy` | Hard tasks (xhigh only for the hardest). Fixes Hydrogen's work. Never reviews. |
 | Sol (`gpt-6.2-sol`) | `codex exec` | Reviewer (its PASS never ends a task, Claude does): medium for Hydrogen work, high for Neon work and hard tasks, always read-only. Also fixes Hydrogen work and builds when Gemini is drained. |
 | Terra | `codex exec` | Docs and content. |
@@ -20,7 +20,7 @@ Claude Opus is the boss. It never edits files, not even a one-liner, and never r
 | Claude Sonnet and Opus subagents | Claude Pro | Design, shell work, sensitive work, reviews (Sonnet up to 800 changed lines, Opus above 800 and for hard or sensitive tasks), and fixes when the agy Claude pool is drained. |
 | Haiku low (`log-reader`) | Claude Pro | Reads logs ONLY after a failure or timeout. |
 
-Design and shell work stay on Claude (Sonnet high or Opus medium, through an agent). They never go to Gemini or Codex. No Carbon, Argon or Flash in this module.
+Design and shell work stay on Claude (Sonnet high or Opus medium, through an agent). They never go to Gemini or Codex. No Carbon in this module.
 
 # Part 1: Setup
 
@@ -54,7 +54,7 @@ agy
 ```
 agy models
 ```
-Make sure `gemini-4-hydrogen-high`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium` and `claude-opus-5-5-medium` are in the list.
+Make sure `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium` and `claude-opus-5-5-medium` are in the list.
 
 ## Step 4. Install the Codex CLI
 **Mac**
@@ -114,7 +114,7 @@ Every fix is followed by a review. A reviewer answers `PASS` or `FAIL` on the fi
 
 | Step | Hydrogen task | Neon task |
 |---|---|---|
-| Build | Hydrogen high | Neon high |
+| Build | Hydrogen medium | Neon high |
 | Review 1 | Sol medium (read-only) | Sol HIGH (read-only) |
 | Fix 1 | Hydrogen | Neon |
 | Review 2 | Sol | Sol |

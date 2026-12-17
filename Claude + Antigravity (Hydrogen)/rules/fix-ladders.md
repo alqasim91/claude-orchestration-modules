@@ -1,11 +1,11 @@
-Read this before launching the first fix step of a run (any review returned FAIL). Self-contained. Cross-rules: Hydrogen, Neon, Carbon and Flash never review; Flash never builds or fixes; no agy model reviews; the main session never implements.
+Read this before launching the first fix step of a run (any review returned FAIL). Self-contained. Cross-rules: Hydrogen, Neon and Carbon never review; a read-only Hydrogen-low scout never builds or fixes; no agy model reviews; the main session never implements.
 
 # Fix ladders (max 3 steps per task; 4 for Neon-built; 5 for Hydrogen-built work)
 When a task fails review, send the defect list to the next step of the ladder for whoever built it. "Built by" = the model that actually ran (the report's `model that ran`, after any fallback). Skip a step whose agy model is drained (fresh marker, or `agy-run.sh` exit 3 "drained"). A drained model is never replaced by another agy model in a fix: all Gemini models share one pool, so a drained pool skips every Gemini step (below).
 
 | Built by | r1 | r2 | r3 | r4 | r5 |
 |---|---|---|---|---|---|
-| Hydrogen (default route) | **Hydrogen high** (`agy-run.sh --model hydrogen --no-fallback`) | **Neon high** (`--model neon --no-fallback`) | **Carbon high** (`--model carbon-high --no-fallback`) | `claude-sonnet-fixer` (Sonnet medium) | `claude-opus-builder` (Opus medium), then record and continue |
+| Hydrogen (default route) | **Hydrogen high** (`agy-run.sh --model hydrogen-high --no-fallback`, one effort step up from the medium build) | **Neon high** (`--model neon --no-fallback`) | **Carbon high** (`--model carbon-high --no-fallback`) | `claude-sonnet-fixer` (Sonnet medium) | `claude-opus-builder` (Opus medium), then record and continue |
 | Neon (hard task, any effort) | **Neon** (the same model and effort, `--no-fallback`) | **Carbon high** (`--model carbon-high --no-fallback`) | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - |
 | Carbon (long-horizon task), agy Sonnet or agy Opus | the same agy model (`agy-run.sh --no-fallback`) | `claude-sonnet-builder` (Sonnet high) | `claude-opus-builder` (Opus medium) | - | - |
 | `claude-sonnet-builder` (design) | the same agent | `claude-opus-builder` | record and continue | - | - |
@@ -15,7 +15,7 @@ When a task fails review, send the defect list to the next step of the ladder fo
 - Hydrogen-built ladder, exactly: Hydrogen high, then Neon high, then Carbon high, then Sonnet medium, then Opus medium. Neon-built: Neon, then Carbon high, then Sonnet high, then Opus medium. Skip drained steps. Neon is stronger than Hydrogen, so it is the second try, not the first. Carbon is slower (about 2x) and burns the pool faster, so it is used only after Neon failed review; never `carbon-low` or `carbon-xhigh` (they do not exist for fixes).
 - **Gemini pool drained** (fresh `gemini-pool` marker, or exit 3 on any Gemini fix): every Gemini step (Hydrogen, Neon, Carbon) is out, all in one pool, and there is no Gemini replacement. Go straight to the Claude steps (Hydrogen-built: `claude-sonnet-fixer` then `claude-opus-builder`; Neon-built: `claude-sonnet-builder` then `claude-opus-builder`).
 - Hydrogen safety switch tripped (`safety-switch.md`)? Skip the Hydrogen step for fixes as well: start at Neon high.
-- Hydrogen, Neon, Carbon and Flash never review; Flash never builds or fixes. Never use another agy model for these fixes.
+- Hydrogen, Neon and Carbon never review; a read-only Hydrogen-low scout never builds or fixes. Never use another agy model for these fixes.
 - A fix of Hydrogen-built work is one task for the whole task, not per mini-task. Hydrogen, Neon and Carbon fix steps get the whole task diff and the defect list and own all the task's files.
 - If the ladder is used up and the task still fails review: record the defect in the final summary and continue.
 - Claude only mode uses its own ladder (see `drained-pools.md`).

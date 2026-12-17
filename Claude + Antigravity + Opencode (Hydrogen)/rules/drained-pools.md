@@ -1,7 +1,7 @@
 Read this as soon as any task is held, or the user mentions Claude only. Self-contained. Cross-rules: Claude only is never used without the user's answer to the question below; no agy or OpenCode model reviews; the main session never implements.
 
 # When pools are drained
-Silent re-routes (Hydrogen -> OpenCode `build`, Neon -> Carbon -> OpenCode `hard`, OpenCode `scout` -> Flash scout, last-resort Neon builds) are already in Routing. ALL Gemini models (Hydrogen, Neon, Carbon, Flash) are ONE quota (marker `gemini-pool`), so when one is drained they all are: there is no Gemini fallback, OpenCode simply takes over. A task is **held** only when every pool that may take it is drained or tripped:
+Silent re-routes (Hydrogen -> OpenCode `build`, Neon -> Carbon -> OpenCode `hard`, OpenCode `scout` -> Hydrogen-low scout, last-resort Neon builds) are already in Routing. ALL Gemini models (Hydrogen, Neon, Carbon) are ONE quota (marker `gemini-pool`), so when one is drained they all are: there is no Gemini fallback, OpenCode simply takes over. A task is **held** only when every pool that may take it is drained or tripped:
 
 | Task | Held when |
 |---|---|
@@ -9,7 +9,7 @@ Silent re-routes (Hydrogen -> OpenCode `build`, Neon -> Carbon -> OpenCode `hard
 | Splittable (Routing 6) | Hydrogen AND OpenCode `build`/`mech` both unavailable, and the last resort too (Hydrogen tripped with OpenCode unavailable -> Neon high; Gemini pool drained -> no last resort, held) |
 | Non-splittable (Routing 7) | Hydrogen AND OpenCode `build` both unavailable, and the same last resort (Neon high, only if Hydrogen is tripped and the Gemini pool still has quota) unavailable too |
 | Special input (Routing 4) | that OpenCode role drained |
-| Scouting (Routing 1) | OpenCode `scout` AND Flash scout both drained |
+| Scouting (Routing 1) | OpenCode `scout` AND Hydrogen-low scout both drained |
 
 Design, sensitive work, tiny edits, reviews and Claude-plan fix steps never wait on any pool.
 1. Do not launch more tasks that need a drained pool. Let running tasks finish and review them. Keep running everything that is not held.

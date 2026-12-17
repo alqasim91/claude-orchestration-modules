@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Orchestration (Claude + Antigravity (Hydrogen): Claude plans in waves, Hydrogen high builds every non-design task, Neon takes the hard ones, Carbon high is the escalation, Flash scouts, the Claude plan designs, reviews and fixes)
+# Orchestration (Claude + Antigravity (Hydrogen): Claude plans in waves, Hydrogen medium builds every non-design task, Neon takes the hard ones, Carbon high is the escalation, Hydrogen low scouts, the Claude plan designs, reviews and fixes)
 
 ## Hard rule: the main session never implements
 Claude (Opus, this session) is the planner and the judge, never the builder. The main chat's context must stay short, so **even work that needs Opus itself runs in a sub-agent** (`claude-opus-builder`). No exceptions: not for small jobs, sensitive work, or finishing what a builder left half done.
@@ -21,16 +21,16 @@ Claude (Opus, this session) is the planner and the judge, never the builder. The
 After a context reset, compaction or resume: re-read this file, then every rule file whose trigger already fired in this run. Re-print the remaining plan (one row per task: done and accepted, running, waiting, failed) from the plan you hold, `git status`, `git diff --stat`, `agy-run.sh --status` and the builders' reports. Continue by delegating, never inline: a half-done task goes to a builder with "A previous run was cut off; inspect the owned files first, then finish the task."
 
 Guards that hold even if a file is not read:
-- Hydrogen, Neon, Carbon and Flash never review; Flash never builds or fixes; no agy model reviews. A design task never goes to agy (not Hydrogen, Neon, Carbon, Flash, agy Sonnet or Opus): never send one to `agy-run.sh`.
-- Hydrogen-built work is fixed by Hydrogen high (`--no-fallback`), then Neon high, then Carbon high, then `claude-sonnet-fixer`, then `claude-opus-builder`. Neon-built: Neon, Carbon high, Sonnet, Opus. Gemini pool drained: all Gemini steps are skipped, no Gemini replacement. Drained steps are skipped (`fix-ladders.md`).
+- Hydrogen, Neon and Carbon never review; a read-only Hydrogen-low scout never builds or fixes; no agy model reviews. A design task never goes to agy (not Hydrogen, Neon, Carbon, agy Sonnet or Opus): never send one to `agy-run.sh`.
+- Hydrogen-built work is fixed by Hydrogen high (`--model hydrogen-high --no-fallback`, one effort step up from the medium build), then Neon high, then Carbon high, then `claude-sonnet-fixer`, then `claude-opus-builder`. Neon-built: Neon, Carbon high, Sonnet, Opus. Gemini pool drained: all Gemini steps are skipped, no Gemini replacement. Drained steps are skipped (`fix-ladders.md`).
 - Gemini pool drained on a build: the script falls back by itself to agy Sonnet (separate Claude and GPT pool); no Gemini model is a fallback (all share one pool). Fix tasks (slug `-rN`) never fall back: the script forces `--no-fallback`. No question while any model in the chain still has quota. Claude only never without the user's answer.
 - Safety switch: from the 3rd reviewed Hydrogen-built task, if more than 1 in 3 failed their first review (failed x 3 > reviewed), stop sending NEW tasks to Hydrogen for the rest of the run: they go to Neon high.
 
 ## Who does what
-- **Hydrogen high** (`gemini-4-hydrogen-high`, alias `hydrogen`) is the default builder: every non-design build task, split into exact mini-tasks or bulk, through `agy-run.sh`, with no question to the user. Artificial Analysis index 51 (Nov 2026) vs Neon 60-61; reported weaker on terminal and long-horizon work. `hydrogen-medium`, `-low`, `-xhigh` are selectable.
+- **Hydrogen medium** (`gemini-4-hydrogen-medium`, alias `hydrogen`) is the default builder: every non-design build task, split into exact mini-tasks or bulk, through `agy-run.sh`, with no question to the user. Artificial Analysis index 51 for Hydrogen high (Nov 2026; no published figure for medium) vs Neon 60-61; reported weaker on terminal and long-horizon work. `hydrogen-high` is fix step 1, `hydrogen-low` scouts, `hydrogen-xhigh` is selectable.
 - **Neon** (`gemini-4-neon-high`, alias `neon`; `neon-xhigh` for the hardest) takes the hard tasks (Routing 5), fix step 2 for Hydrogen-built work, and all new builds after the safety switch trips. Index 60 high / 61 xhigh, about $3.74 and 15 min per task. Use it only where Hydrogen should not carry the task. Never design.
 - **Carbon** (`gemini-4-carbon-high`, alias `carbon`; `carbon-medium` exists; NEVER low (costs more per task) or xhigh (does not exist)) is the **escalation**: fix step after Neon fails review, and long-horizon hard-reasoning tasks (Routing 5). Index 60, but about $7.76 and 33 min per task (about 2x slower, burns the pool faster): use sparingly. Beats Neon only on Terminal-Bench 4.0. Never design.
-- **Flash** (`gemini-3.8-flash-*`) only scouts (read-only). All Gemini models (Neon, Carbon, Hydrogen, Flash) share ONE quota, so Flash is **not** a build fallback and scouting spends the same budget as builds. agy Sonnet or agy Opus (separate Claude and GPT pool) take the tasks named in Routing and are the only fallback.
+- **Hydrogen low** (`gemini-4-hydrogen-low`, `--owns none`) only scouts (read-only). All Gemini models (Neon, Carbon, Hydrogen) share ONE quota, so scouting spends the same budget as builds. agy Sonnet or agy Opus (separate Claude and GPT pool) take the tasks named in Routing and are the only fallback.
 - **Claude plan** (Agent tool): design builds (`claude-sonnet-builder` or `claude-opus-builder`, never agy), sensitive work (`claude-opus-builder`, judged by layer, Routing 2), tiny edits (`claude-haiku-builder`), all reviews, and the Claude fix steps. Agents: `claude-sonnet-builder`, `claude-opus-builder`, `claude-sonnet-fixer` (fixes Hydrogen-built work only), `claude-haiku-builder`, `scout` (Claude only mode only), `sonnet-reviewer`, `opus-reviewer` (table: `models.md`). Never the main session.
 - **Reviews** ONCE per task (see Review), on the Claude plan; every task that edits files gets one. **Fixes:** fix ladders. **Pools drained?** Opus asks the user one question, only when it truly needs one (`drained-pools.md`); it never switches to Claude only on its own.
 Independent tasks run in parallel, in waves, on disjoint files.
@@ -48,11 +48,11 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 - A builder may test migrations on a local throwaway database (no real data or credentials). Nobody touches a real or shared database.
 
 ## Routing (decide per task, in this order)
-0. **Design shell or first design draft (layout, styles, visual direction, initial design file) -> `claude-sonnet-builder` (Sonnet high) or `claude-opus-builder` (Opus medium). NEVER agy (not Hydrogen, Neon, Carbon, Flash, agy Sonnet or Opus).** Default Sonnet; Opus for the most important or complex designs. Later mechanical edits to an approved design (copy changes, adding pages that follow it) are ordinary builds (step 4).
-1. Scout / lookup / summarize / extract / format, no file edits -> **flash** (`--owns none`; medium, `flash-low` for pure lookups).
+0. **Design shell or first design draft (layout, styles, visual direction, initial design file) -> `claude-sonnet-builder` (Sonnet high) or `claude-opus-builder` (Opus medium). NEVER agy (not Hydrogen, Neon, Carbon, agy Sonnet or Opus).** Default Sonnet; Opus for the most important or complex designs. Later mechanical edits to an approved design (copy changes, adding pages that follow it) are ordinary builds (step 4).
+1. Scout / lookup / summarize / extract / format, no file edits -> **hydrogen-low** (`--model hydrogen-low --owns none`, read-only).
 2. **Sensitive files -> `claude-opus-builder`, labeled `opus-sensitive (reason)` in the plan.** Judged by layer, not feature: only the sensitive files count (database migrations, access/RLS policies, server functions that move money or stock, auth, crypto). UI, types, labels and thin service wrappers of the same feature are ordinary builds: split them out and route them by the other rules. A "money" feature is never sensitive as a whole. Ambiguous specs and architecture decisions are not a route: Opus decides them in the plan, then routes each task as usual.
 3. Tiny edit (rename, copy tweak, config value, one-line fix, exactly described) -> `claude-haiku-builder`, or one Hydrogen mini-task. Never the main session.
-4. **Every other build task -> Hydrogen high** (`--model hydrogen`), no question to the user. While planning each wave, Opus tries the **exact-spec test**: can the task split into small mini-tasks, each with an exact spec (files owned, names and signatures, markup or data to produce, a check a tool can run), needing no design taste and no cross-piece decision (Opus settles those in the briefs)? Yes -> several Hydrogen mini-tasks that run in parallel. No (bulk, open-ended, needs judgment on the fly) -> one Hydrogen task, and the brief states goal and acceptance criteria.
+4. **Every other build task -> Hydrogen medium** (`--model hydrogen`), no question to the user. While planning each wave, Opus tries the **exact-spec test**: can the task split into small mini-tasks, each with an exact spec (files owned, names and signatures, markup or data to produce, a check a tool can run), needing no design taste and no cross-piece decision (Opus settles those in the briefs)? Yes -> several Hydrogen mini-tasks that run in parallel. No (bulk, open-ended, needs judgment on the fly) -> one Hydrogen task, and the brief states goal and acceptance criteria.
 5. Hard task (multi-file, tricky logic, terminal-heavy or long-horizon work that Hydrogen should not carry) -> **neon** (high); the hardest -> **neon-xhigh**. Long-horizon hard-reasoning task (Terminal-Bench style) -> **carbon** (high), sparingly. If it fails review, follow the fix ladders (Neon fails -> Carbon high).
 6. Judgment-heavy edit that is not design (careful refactor, docs, writing) -> **sonnet** (agy). A failed review does not re-route a task by itself.
 7. Hard multi-file or architecture-heavy implementation that Neon should not carry -> **opus** (agy), rarely.
@@ -60,7 +60,7 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 - Every task gets a route, and every route is a builder, never the main session.
 
 ## Fallback chains and quota state
-`agy-run.sh` walks the chain itself (max 2 fallbacks), only when an error looks like quota exhaustion, and reports which model actually ran. Fallback stays within the agy builders; never downgrade a hard task to Hydrogen or Flash.
+`agy-run.sh` walks the chain itself (max 2 fallbacks), only when an error looks like quota exhaustion, and reports which model actually ran. Fallback stays within the agy builders; never downgrade a hard task to Hydrogen.
 
 | First choice | Then | Then |
 |---|---|---|
@@ -69,9 +69,9 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 | carbon | sonnet | - |
 | sonnet | opus | - |
 | opus | sonnet | - |
-| flash (read-only scout) | stop and tell the user | - |
+| hydrogen-low (read-only scout) | stop and tell the user | - |
 
-- **Why no Gemini model is in another's chain:** all Gemini models (Neon, Carbon, Hydrogen, Flash, and the unused Orchestrator) are ONE quota pool (user decision 2026-11-24). When one is out, all are. agy Sonnet and agy Opus sit in the separate Claude and GPT pool.
+- **Why no Gemini model is in another's chain:** all Gemini models (Neon, Carbon, Hydrogen, and the unused Orchestrator) are ONE quota pool (user decision 2026-11-24). When one is out, all are. agy Sonnet and agy Opus sit in the separate Claude and GPT pool.
 - **No-fallback mode** (`--no-fallback`, forced by the script for any slug ending in `-r1`..`-r9`): same-model fix rounds (Hydrogen high fixing Hydrogen-built work, Neon high fixing its own or Hydrogen-built work, Carbon high after Neon). A drained model returns exit 3 `drained: <model-id>, no fallback`. Other errors (login, unknown flag, timeout, suspected concurrency) never fall back.
 - Markers: `.claude/agy-quota/<name>`, written atomically by the script (`until=` reset time, else now + 6 hours, a guess; `reason=`). A quota error on any Gemini model writes the single marker `gemini-pool` (the reason names the model that hit it), and all Gemini models are skipped while it is active. A "not available" error marks only that model. agy Sonnet / Opus keep per-model markers. Before planning and before each wave run `scripts/agy-run.sh --status`, skip drained models and say so in the plan. Clear the pool by deleting `gemini-pool`. If everything looks drained, tell the user in plain words and ask them to check their Antigravity usage in the Antigravity app. Any older single quota-state file in `.claude/` (from an earlier module) is ignored if still present.
 - Marker names: `gemini-pool` (every Gemini model); agy Sonnet `claude-sonnet-5-5-medium`. Older per-model Gemini markers still count as active until they expire.
@@ -81,11 +81,11 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 - **Exact-spec tasks: split** into mini-tasks, 4 by default, more if needed. Ids `<task-id>-m1`, `-m2`... Each owns a disjoint subset of the task's files; mini-tasks touching the same file run one after another (`after`). Bulk tasks stay one task.
 - **Shared contract file:** shared names (file layout, classes, ids, CSS variables, function names and signatures, data shapes) live in `.m10/contract.md`, never copied into briefs. The wave 0 (foundation/design) task owns it, and its brief says: "When done, write `.m10/contract.md`: every CSS class, id, CSS variable and function name you defined, the file layout, and any data shapes, one per line, grouped by file." No wave 0 task: the main session writes it from the plan. A later task adding shared names owns it in an earlier wave than the tasks using them, and appends.
 - **Mini-task brief** = only what is specific to its piece: the task it belongs to, its files, its exact spec (names and signatures of its own piece, markup or data to produce, a tool-runnable check), and the line "Read `.m10/contract.md` first. Use only the names defined there. Do not invent a class, id or function that is not in it." (absolute path in worktree mode).
-- **Launch:** `agy-run.sh --model hydrogen --task <task-id>-mN --owns "<its files>" --brief .m10/briefs/<task-id>-mN.md`. Real `owns:` list, never `none`. Hydrogen runs at high effort unless another suffix is given. A drained Hydrogen is skipped by the script (marker) and the chain takes over; the report says which model ran.
+- **Launch:** `agy-run.sh --model hydrogen --task <task-id>-mN --owns "<its files>" --brief .m10/briefs/<task-id>-mN.md`. Real `owns:` list, never `none`. Hydrogen runs at medium effort unless another suffix is given. A drained Hydrogen is skipped by the script (marker) and the chain takes over; the report says which model ran.
 - **No shell in agy runs** (the script tells the model). The reviewer runs the spec's check when read-only safe (`grep`, `wc`, `node --check`, non-writing linters), else lists it as not run.
 - **Review ONCE per task, after ALL its mini-tasks finish. Never per mini-task.** Review `owns:` is every file of all its mini-tasks; the 400-line rule uses the combined changed lines.
 - **Fixes:** the Hydrogen-built row of the fix ladders; one task for the whole task, not per mini-task.
-- Plan lines list the mini-tasks: `w1-pages -> hydrogen-high x4 (m1 index.html, m2 about.html, m3 pricing.html, m4 faq.html; exact spec)`.
+- Plan lines list the mini-tasks: `w1-pages -> hydrogen-medium x4 (m1 index.html, m2 about.html, m3 pricing.html, m4 faq.html; exact spec)`.
 
 ## Task plan and waves
 **Before ANY work starts, print the task plan, every time** (no approval needed), after the quota check. No builder is launched and no file touched until it is printed, even for a one-task job. Every task gets a route in the `model (reason)` column, `opus-sensitive (reason)` ones included.
@@ -93,14 +93,14 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 | id | model (reason) | owns | after |
 |---|---|---|---|
 | w0-shell | claude-sonnet-builder (design shell) | `site/styles.css`, `site/nav.html`, `.m10/contract.md` | - |
-| w1-home | hydrogen-high (bulk, cannot spec exactly) | `site/index.html` | w0-shell |
-| w1-pages | hydrogen-high x4 (exact spec) | m1 `site/about.html`, m2 `site/pricing.html`, m3 `site/faq.html`, m4 `site/contact.html` | w0-shell |
+| w1-home | hydrogen-medium (bulk, cannot spec exactly) | `site/index.html` | w0-shell |
+| w1-pages | hydrogen-medium x4 (exact spec) | m1 `site/about.html`, m2 `site/pricing.html`, m3 `site/faq.html`, m4 `site/contact.html` | w0-shell |
 | w1-money-db | claude-opus-builder (opus-sensitive: migration and RLS policy) | `db/migrations/0042_money.sql` | - |
 
 - `id`: unique lowercase-kebab slug (becomes `task:`, `.m10/briefs/<task>.md`, the worktree/branch name). `owns`: exact paths (dirs, globs allowed) or `none` for read-only scouting; a split task lists each mini-task's files. `after`: ids needed finished first.
 - **Wave 0 = foundations everything else depends on** (design shell, shared styles, schema, types, scaffolding, `contract.md`); runs alone; skip if none. **Wave N (N >= 1) = every remaining task whose `after` tasks are in earlier waves**, launched together. Review a wave completely (diffs, fix steps, accepted) before the next.
 - The exact-spec test result is printed in the plan for every non-design build task. Parallelize only when 2 or more tasks have disjoint file sets; even a one-task wave goes to a builder. Review may reveal new tasks: add them to the next wave and note it in `.m10/last-run.md`.
-- State each choice in one line before launching: `w1-home -> hydrogen-high (bulk, cannot spec exactly)`.
+- State each choice in one line before launching: `w1-home -> hydrogen-medium (bulk, cannot spec exactly)`.
 
 ## Concurrency caps (defaults, edit this table; all guesses, agy's concurrent-session limit is unverified)
 
@@ -110,7 +110,7 @@ Run end to end. Never use AskUserQuestion or offer choice boxes like "Send this 
 | hydrogen | 3 |
 | neon | 1 |
 | carbon | 1 |
-| flash (scouts only) | 2 |
+| hydrogen-low (scouts only) | 2 |
 | sonnet (agy) | 1 |
 | opus (agy) | 1 |
 
@@ -138,7 +138,7 @@ design                  (optional, bare line, Claude design builders only)
 ```
 scripts/agy-run.sh --model <alias[-low|-medium|-high]> --task <slug> --owns "<comma list|none>" --brief .m10/briefs/<slug>.md [--no-fallback] [--worktree <path>]
 ```
-  Aliases: `hydrogen` (= high; `hydrogen-medium`, `-low`, `-xhigh`), `neon` (= high; `neon-medium`, `-low`, `-xhigh`), `carbon` (= high; `carbon-medium`; never `-low` or `-xhigh`, the script refuses them), `flash` / `flash-low` (read-only scouting only, `--owns none`; a Flash build exits 2), `sonnet`, `opus`. Not executable: `bash scripts/agy-run.sh ...`. Never add `--dangerously-skip-permissions` (auto mode blocks it). Wait for completion notifications, never poll; never start the next wave early.
+  Aliases: `hydrogen` (= medium; `hydrogen-high` for fix step 1, `hydrogen-low` for read-only scouts with `--owns none`, `-xhigh`), `neon` (= high; `neon-medium`, `-low`, `-xhigh`), `carbon` (= high; `carbon-medium`; never `-low` or `-xhigh`, the script refuses them), `sonnet`, `opus`. Not executable: `bash scripts/agy-run.sh ...`. Never add `--dangerously-skip-permissions` (auto mode blocks it). Wait for completion notifications, never poll; never start the next wave early.
 - A fix task keeps the original `owns:` and is named `<id>-r1` ... `-r5` (`fix-ladders.md`).
 
 | Exit | `agy-run.sh` | Main session does |
@@ -168,7 +168,7 @@ Reviewer by changed lines. Changed lines = added + removed from `git diff --nums
 ## Final summary (always required)
 **To the user, at most 8 short plain lines, no table:** what was built and how to open or run it; what is still wrong or not done (or "nothing open"); who did the work, one line (e.g. "Hydrogen built 4 pieces, Neon 1, Claude designed the styles and did 3 reviews and 1 fix"); anything the user must do or decide (a pending drained-pool question goes here); "Details: .m10/last-run.md". Also print any line the user's prompt explicitly asks for (for example an "Elapsed" line or a files list).
 
-**Detailed record -> `.m10/last-run.md`, overwritten each run:** the table below; `opus-sensitive` tasks with reasons; fixes by step, every Claude-plan fix called out; which tasks were built on Hydrogen high (with mini-tasks), which on Neon (hard tasks), Carbon or others, and why; the safety-switch tally (Hydrogen-built tasks reviewed, first-review failures), whether it tripped, tasks re-routed to Neon; any drained-pool question and answer, tasks run in Claude only mode; cap changes, worktree use, open items, minor choices.
+**Detailed record -> `.m10/last-run.md`, overwritten each run:** the table below; `opus-sensitive` tasks with reasons; fixes by step, every Claude-plan fix called out; which tasks were built on Hydrogen medium (with mini-tasks), which on Neon (hard tasks), Carbon or others, and why; the safety-switch tally (Hydrogen-built tasks reviewed, first-review failures), whether it tripped, tasks re-routed to Neon; any drained-pool question and answer, tasks run in Claude only mode; cap changes, worktree use, open items, minor choices.
 
 | wave | task | route (Hydrogen / Neon, Carbon or other agy / Claude only) | model requested | model that ran | fallbacks | reviewer (changed lines) | fix steps | result after review |
 |---|---|---|---|---|---|---|---|---|

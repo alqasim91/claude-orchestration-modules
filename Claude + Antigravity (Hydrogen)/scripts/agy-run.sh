@@ -9,23 +9,23 @@
 # Examples:
 #   scripts/agy-run.sh --model hydrogen --task w1-pages-m1 --owns "site/about.html" --brief .m10/briefs/w1-pages-m1.md
 #   scripts/agy-run.sh --model hydrogen --task w1-home --owns "site/index.html" --brief .m10/briefs/w1-home.md
-#   scripts/agy-run.sh --model hydrogen --no-fallback --task w1-home-r1 --owns "site/index.html" --brief .m10/briefs/w1-home-r1.md
+#   scripts/agy-run.sh --model hydrogen-high --no-fallback --task w1-home-r1 --owns "site/index.html" --brief .m10/briefs/w1-home-r1.md
 #   scripts/agy-run.sh --model neon --task w2-engine --owns "src/engine.js" --brief .m10/briefs/w2-engine.md   (hard task)
-#   scripts/agy-run.sh --model flash --task s1-links --owns none --brief .m10/briefs/s1-links.md   (read-only scout)
-# --exact is still accepted but does nothing now (Flash no longer builds, so no chain depends on it).
+#   scripts/agy-run.sh --model hydrogen-low --task s1-links --owns none --brief .m10/briefs/s1-links.md   (read-only scout)
+# --exact is still accepted but does nothing now (no chain depends on it).
 # The brief file is body-only (.m10/briefs/<task>.md). The script adds task:, owns:, "Read AGENTS.md first and
 # follow it.", the read-only line and the no-shell line. A design task must never be sent here (CLAUDE.md rule;
 # the script also refuses a brief whose first line is the bare word "design").
-# --model missing = hydrogen (the default builder, high effort). neon = hard tasks, default high effort. --task missing = a generated slug (said in the report). --owns missing = the run
-# goes ahead unscoped and the report says so (a Flash call without --owns is a read-only scout; Flash never builds).
+# --model missing = hydrogen (the default builder, medium effort). neon = hard tasks, default high effort. --task missing = a generated slug (said in the report). --owns missing = the run
+# goes ahead unscoped and the report says so (use --owns none for a read-only hydrogen-low scout).
 # Hydrogen = gemini-4-hydrogen-<low|medium|high|xhigh>, Neon = gemini-4-neon-<low|medium|high|xhigh>, Carbon = gemini-4-carbon-<medium|high>
-# (never low or xhigh: refused, exit 2). The aliases `hydrogen`, `neon` and `carbon` mean high; a suffix (`neon-xhigh`,
-# `hydrogen-medium`) picks another effort. Every other alias defaults to medium.
+# (never low or xhigh: refused, exit 2). The alias `hydrogen` means medium, `neon` and `carbon` mean high; a suffix (`neon-xhigh`,
+# `hydrogen-high`) picks another effort. Every other alias defaults to medium.
 #
 # Exit codes:
 #   0 success (report printed)
 #   1 other error: login, crash, timeout, unknown flag (last 20 log lines printed). No fallback
-#   2 agy missing, bad arguments, refused (design, Flash fix, Flash build), or every model unavailable / not in `agy models`
+#   2 agy missing, bad arguments, refused (design, a read-only scout as a fix round), or every model unavailable / not in `agy models`
 #   3 drained. First line "drained: <model-id>, no fallback" (--no-fallback) or
 #     "drained: all models drained or unavailable (tried: ...)" when the chain is used up, or
 #     "drained: max fallbacks reached ..." Owned files may be partly edited (the report shows them)
@@ -69,20 +69,18 @@ CONC_RE='concurrent|too many sessions|another session|already running|locked'
 
 # ================= ALIASES, EFFORT SUFFIX, CHAINS (edit together with CLAUDE.md) =================
 # Alias -> agy model id. A -low / -medium / -high suffix on the alias picks the effort (default medium):
-#   hydrogen -> gemini-4-hydrogen-<effort> (default high; also xhigh)   neon -> gemini-4-neon-<effort> (default high; also xhigh)
+#   hydrogen -> gemini-4-hydrogen-<effort> (default medium; also xhigh)   neon -> gemini-4-neon-<effort> (default high; also xhigh)
 #   carbon -> gemini-4-carbon-<effort> (default high; only medium and high exist)
 #   sonnet -> claude-sonnet-5-5-<effort>   opus -> claude-opus-5-5-<effort>
-#   flash -> gemini-3.8-flash-<effort> (read-only scouting only; Flash never builds)
 #   A -xhigh suffix exists for hydrogen and neon only; carbon has medium and high only (other families: the id is checked against `agy models`).
 # A full model id is used as given (no chain, except that a known family id behaves like its alias).
 alias_family() {   # $1 alias word (no suffix); prints the family or returns 1
-  case "$1" in hydrogen|neon|carbon|flash|sonnet|opus) echo "$1" ;; *) return 1 ;; esac
+  case "$1" in hydrogen|neon|carbon|sonnet|opus) echo "$1" ;; *) return 1 ;; esac
 }
 family_id() {      # $1 family  $2 effort
   case "$1" in
     hydrogen) echo "gemini-4-hydrogen-$2" ;;
     neon)   echo "gemini-4-neon-$2" ;;
-    flash)  echo "gemini-3.8-flash-$2" ;;
     carbon) echo "gemini-4-carbon-$2" ;;
     sonnet) echo "claude-sonnet-5-5-$2" ;;
     opus)   echo "claude-opus-5-5-$2" ;;
@@ -93,7 +91,7 @@ family_id() {      # $1 family  $2 effort
 #   No Gemini model is in another Gemini model's chain: all Gemini models share one quota, so when one is drained
 #   the others are too. agy Sonnet / Opus (Claude and GPT pool) are the only fallbacks.
 #   sonnet -> opus.  opus -> sonnet.
-#   A read-only Flash scout: flash -> stop and tell the user.  A Flash build is refused (exit 2).
+#   A read-only scout (hydrogen-low --owns none): no fallback, stop and tell the user.
 chain_after() {    # $1 family  $2 readonly(0|1)  $3 exact(0|1, unused)
   case "$1:$2" in
     hydrogen:0|neon:0|carbon:0) echo "sonnet" ;;
@@ -138,7 +136,7 @@ marker_until() {    # prints the until time (UTC ISO) if the model's marker is a
   return 0
 }
 
-# Gemini quota pool: ALL Gemini models (Neon, Carbon, Hydrogen, Flash) share ONE quota (user decision 2026-11-24).
+# Gemini quota pool: ALL Gemini models (Neon, Carbon, Hydrogen) share ONE quota (user decision 2026-11-24).
 # When one of them is drained, all are. The pool has ONE marker, `gemini-pool`. agy Sonnet/Opus (Claude and GPT pool)
 # keep their own per-model markers.
 pool_of() { case "$1" in gemini-*) echo gemini-pool ;; esac; }
@@ -206,7 +204,7 @@ case "$_a" in
   *-high)   _e=high;   _a="${_a%-high}" ;;
 esac
 if FAMILY=$(alias_family "$_a"); then
-  _d=medium; { [ "$FAMILY" = "hydrogen" ] || [ "$FAMILY" = "neon" ] || [ "$FAMILY" = "carbon" ]; } && _d=high   # these mean high
+  _d=medium; { [ "$FAMILY" = "neon" ] || [ "$FAMILY" = "carbon" ]; } && _d=high   # these mean high; hydrogen means medium
   EFFORT="${_e:-$_d}"
   ID=$(family_id "$FAMILY" "$EFFORT")
 else
@@ -214,7 +212,6 @@ else
   case "$ID" in
     gemini-4-hydrogen-*)   FAMILY=hydrogen; EFFORT="${ID##*-}" ;;
     gemini-4-neon-*)       FAMILY=neon;   EFFORT="${ID##*-}" ;;
-    gemini-3.8-flash-*)    FAMILY=flash;  EFFORT="${ID##*-}" ;;
     gemini-4-carbon-*)     FAMILY=carbon; EFFORT="${ID##*-}" ;;
     claude-sonnet-5-5-*)   FAMILY=sonnet; EFFORT="${ID##*-}" ;;
     claude-opus-5-5-*)     FAMILY=opus;   EFFORT="${ID##*-}" ;;
@@ -228,9 +225,6 @@ fi
 
 # ---- Owned pathspecs ----
 OWNED=(); READONLY=0
-if [ $OWNS_SET -eq 0 ] && [ "$FAMILY" = "flash" ]; then
-  OWNS="none"; OWNS_SET=1; note "owns missing: a Flash call without owns is a read-only scout"
-fi
 if [ $OWNS_SET -eq 0 ]; then
   OWNED=("."); note "owns missing, results unscoped"
 elif [ "$OWNS" = "none" ]; then
@@ -245,15 +239,11 @@ else
 fi
 
 # ---- Refusals and forced settings (exit 2, nothing runs) ----
-if [ "$FAMILY" = "flash" ]; then
-  # Flash never fixes or reviews.
-  if [[ "$TASK" =~ -r[1-9]$ ]]; then die "refused: Flash never fixes or reviews (slug $TASK looks like a fix round)"; fi
-  if [ $READONLY -eq 0 ]; then
-    # Flash shares the Hydrogen quota, so it is no fallback builder. Flash only scouts.
-    die "refused: Flash never builds (use --owns none for a read-only Flash scout, --model hydrogen for builds)"
-  fi
+if [ $READONLY -eq 1 ] && [[ "$TASK" =~ -r[1-9]$ ]]; then
+  # A read-only scout never fixes or reviews.
+  die "refused: a read-only scout never fixes (slug $TASK looks like a fix round)"
 fi
-# A fix round (slug ends in -r1..-r9) never falls back: no other agy model (Flash included) may serve a fix.
+# A fix round (slug ends in -r1..-r9) never falls back: no other agy model may serve a fix.
 if [[ "$TASK" =~ -r[1-9]$ ]] && [ $NOFB -eq 0 ]; then
   NOFB=1; note "fix task ($TASK): --no-fallback forced, no other model may serve a fix"
 fi

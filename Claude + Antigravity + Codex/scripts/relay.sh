@@ -13,7 +13,7 @@
 # and its output goes into the next fix prompt.
 #
 # Routes (every fix is followed by a review). Codex reviews run `codex exec --sandbox read-only`.
-#   hydrogen: Hydrogen high builds -> Sol medium reviews -> Hydrogen fixes -> Sol reviews -> Sol fixes
+#   hydrogen: Hydrogen medium builds -> Sol medium reviews -> Hydrogen high fixes -> Sol reviews -> Sol fixes
 #             -> Claude review -> Neon high fixes -> Claude review -> agy Sonnet/Opus fixes -> Claude review
 #             -> ask the user. Any Sol PASS jumps straight to the Claude review.
 #   neon:     Neon builds -> Sol HIGH reviews -> Neon fixes -> Sol reviews -> Claude review
@@ -535,7 +535,7 @@ do_exec() {
   bf=$(build_step_brief "$slug")
   FIX_OPUS=0
   case "$ACTOR" in
-    hydrogen|neon) model="$ACTOR" ;;
+    hydrogen|neon) model="$ACTOR"; [ "$CUR" = fix-h ] && model="hydrogen-high" ;;   # Hydrogen builds at medium, fixes at high
     agy)
       lines=$(changed_lines)
       if [ "$HARD" = 1 ] || [ "$ROUTE" = neon ] || [ "$lines" -gt 800 ] || [ "$CUR" = retry-opus ]; then model=opus; FIX_OPUS=1; else model=sonnet; fi ;;

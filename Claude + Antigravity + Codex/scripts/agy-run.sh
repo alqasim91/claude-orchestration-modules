@@ -8,11 +8,11 @@
 #       --brief <file> [--worktree <path>] [--partial] [--no-fallback]
 #   scripts/agy-run.sh --status
 # Models (only these four families):
-#   hydrogen -> gemini-4-hydrogen-<effort>   default builder, alias means high; xhigh exists
+#   hydrogen -> gemini-4-hydrogen-<effort>   default builder, alias means medium (hydrogen-high for its fix); xhigh exists
 #   neon     -> gemini-4-neon-<effort>       hard tasks, alias means high; xhigh only for the hardest
 #   sonnet   -> claude-sonnet-5-5-<effort>   FIXES ONLY (never build, never review). Alias means medium
 #   opus     -> claude-opus-5-5-<effort>     FIXES ONLY (never build, never review). Alias means medium
-# No Flash, Carbon or Argon. Scouting is Codex Luna. A design task never runs here (the script refuses a
+# No Carbon. Scouting is Codex Luna. A design task never runs here (the script refuses a
 # brief whose first line is the bare word "design"). --no-fallback is accepted and does nothing (there is
 # no chain). --partial adds "a previous model stopped partway" to the brief.
 # The brief file is body-only. The script adds task:, owns:, "Read AGENTS.md first and follow it.", the
@@ -169,7 +169,7 @@ case "$_a" in
   *-high)   _e=high;   _a="${_a%-high}" ;;
 esac
 if FAMILY=$(alias_family "$_a"); then
-  _d=medium; { [ "$FAMILY" = "hydrogen" ] || [ "$FAMILY" = "neon" ]; } && _d=high
+  _d=medium; [ "$FAMILY" = "neon" ] && _d=high   # neon means high; hydrogen means medium
   EFFORT="${_e:-$_d}"
   ID=$(family_id "$FAMILY" "$EFFORT")
 else
@@ -181,7 +181,7 @@ else
     claude-opus-5-5-*)   FAMILY=opus;     EFFORT="${ID##*-}" ;;
   esac
 fi
-[ -n "$FAMILY" ] || die "refused: only hydrogen, neon, sonnet and opus run on agy (no Flash, Carbon or Argon): $MODEL"
+[ -n "$FAMILY" ] || die "refused: only hydrogen, neon, sonnet and opus run on agy (no Carbon): $MODEL"
 case "$FAMILY:$EFFORT" in
   hydrogen:low|hydrogen:medium|hydrogen:high|hydrogen:xhigh) ;;
   neon:low|neon:medium|neon:high|neon:xhigh) ;;

@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Claude only mode only (OpenCode scout and Flash scout drained, user said Claude only): ALL read-only work - finding files, searching the codebase, explaining how something works, reading docs, web research, summarizing logs. Never edits anything.
+description: Claude only mode only (OpenCode scout and Hydrogen-low scout drained, user said Claude only): ALL read-only work - finding files, searching the codebase, explaining how something works, reading docs, web research, summarizing logs. Never edits anything.
 model: haiku
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---

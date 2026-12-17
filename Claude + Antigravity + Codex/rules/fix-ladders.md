@@ -9,8 +9,8 @@ Reviewer verdict: first line `PASS` or `FAIL`, then numbered notes (`file:line`,
 
 | Step | Who | Then |
 |---|---|---|
-| build | Hydrogen high | Sol medium reviews |
-| fix 1 | Hydrogen | Sol medium reviews |
+| build | Hydrogen medium | Sol medium reviews |
+| fix 1 | Hydrogen high | Sol medium reviews |
 | fix 2 | Sol medium | **Claude review** (exit 10) |
 | fix 3 | Neon high | Claude review |
 | fix 4 | agy Sonnet/Opus | Claude review |

@@ -2,7 +2,7 @@
 
 <div dir="rtl">
 
-> ملحوظة: ده الإعداد الأصلي بملفين، سايبينه عشان الفيديو الأول. الموديولات الحالية بتستخدم flags مختلفة لـ `agy` ومعاها أمر تثبيت واحد. بص على README بتاع Claude + Antigravity + Opencode (Flash) (`Claude + Antigravity + Opencode (Flash)/README.md`).
+> ملحوظة: ده الإعداد الأصلي بملفين، سايبينه عشان الفيديو الأول. **Antigravity مبقاش فيه Argon، فالخطوات دي مش هتشتغل زي ما هي مكتوبة.** استخدم موديول [Claude + Antigravity (Hydrogen)](<../Claude + Antigravity (Hydrogen)/README.md>) بداله: فيه أمر تثبيت واحد، وبيبني بـ Gemini 4 Hydrogen (medium).
 
 Claude Code (تطبيق الديسكتوب، موديل Opus) بيخطط ويراجع ويتحقق. و Gemini 4 Argon هو اللي بيكتب الكود عن طريق أداة Antigravity CLI من Google، واسمها `agy`. اتبع الخطوات بالترتيب، وانسخ كل أمر زي ما هو بالظبط.
 
