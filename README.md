@@ -24,21 +24,7 @@ Setup guides and ready-to-copy files for running Claude Code (Opus) as the plann
 
 Opus is the head chef who never touches a pan. It plans and judges; every line of code is written in a subagent or an outside CLI.
 
-```mermaid
-flowchart LR
-  A["1 · Plan<br/>Opus writes a task table"] --> B["2 · Foundation<br/>design built by Claude"]
-  B --> C["3 · Build<br/>tasks in parallel,<br/>one owner per file"]
-  C --> D{"4 · Review<br/>Sonnet for small diffs,<br/>Opus for big ones"}
-  D -- PASS --> E["5 · Summary<br/>a few lines to you"]
-  D -- FAIL --> F["Fix ladder<br/>next fixer for that builder"]
-  F --> D
-  style A fill:#d97757,color:#171614,stroke:#d97757
-  style B fill:#d97757,color:#171614,stroke:#d97757
-  style C fill:#6096d6,color:#171614,stroke:#6096d6
-  style D fill:#d97757,color:#171614,stroke:#d97757
-  style E fill:#d6a548,color:#171614,stroke:#d6a548
-  style F fill:#8c78c8,color:#171614,stroke:#8c78c8
-```
+<p align="center"><img src="docs/assets/how-it-works.png" alt="How every module works: 1 Plan, Opus writes a task table. 2 Foundation, design built by Claude. 3 Build, tasks in parallel, one owner per file. 4 Review, Claude reads each diff. PASS goes to 5 Summary, a few lines to you. FAIL goes to the fix ladder, then back to review." width="100%"></p>
 
 Rules every module shares: design and sensitive work (migrations, access policies, money functions, auth, crypto) stay on Claude; outside models never have the final review; and when quotas run dry, Opus asks you one question instead of switching to Claude only on its own.
 
@@ -46,23 +32,7 @@ Rules every module shares: design and sensitive work (migrations, access policie
 
 Every module needs **Claude Pro**. Then follow what else you have.
 
-```mermaid
-flowchart TD
-  P{"Besides Claude Pro,<br/>what do you have?"}
-  P -- "nothing" --> M1["Claude only"]
-  P -- "free OpenCode models" --> M5["Claude + Opencode"]
-  P -- "ChatGPT plan with Codex" --> M4["Claude + Codex"]
-  P -- "Google AI Pro" --> M2["Claude + Antigravity (Hydrogen)"]
-  P -- "Google AI Pro<br/>+ free OpenCode" --> M6["Claude + Antigravity + Opencode (Hydrogen)"]
-  P -- "Google AI Pro<br/>+ ChatGPT Plus" --> M9["Claude + Antigravity + Codex"]
-  style P fill:#d97757,color:#171614,stroke:#d97757
-  style M1 fill:#d97757,color:#171614,stroke:#d97757
-  style M2 fill:#6096d6,color:#171614,stroke:#6096d6
-  style M4 fill:#58a08c,color:#171614,stroke:#58a08c
-  style M5 fill:#8c78c8,color:#171614,stroke:#8c78c8
-  style M6 fill:#8c78c8,color:#171614,stroke:#6096d6
-  style M9 fill:#58a08c,color:#171614,stroke:#6096d6
-```
+<p align="center"><img src="docs/assets/pick-your-module.png" alt="Pick your module. Nothing else: Claude only. Free OpenCode models: Claude + Opencode. ChatGPT plan with Codex: Claude + Codex. Google AI Pro: Claude + Antigravity (Hydrogen). Google AI Pro + free OpenCode: Claude + Antigravity + Opencode (Hydrogen). Google AI Pro + ChatGPT Plus: Claude + Antigravity + Codex." width="100%"></p>
 
 ## The modules
 
