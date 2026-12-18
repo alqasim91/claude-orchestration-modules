@@ -84,7 +84,7 @@ Open a module's `README.md` for step-by-step setup on Mac and Windows, and its `
 
 ## Retired modules
 
-Antigravity no longer offers **Argon** or **Gemini Flash**, so three modules were retired on December 17, 2026. Their folders stay, with a short note that points to the replacement, so old links still work.
+Antigravity no longer offers **Argon** or **Gemini Flash**, so three modules were retired on December 17, 2026. They're kept in the [archive](archive/README.md) folder, with links to their old files.
 
 | Retired | Use instead |
 |---|---|
