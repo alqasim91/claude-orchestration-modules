@@ -35,6 +35,7 @@ nav.tabs{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 
 nav.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
 nav.tabs a{flex:none;font:500 14px Inter,sans-serif;white-space:nowrap;text-decoration:none;padding:10px 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel)}
 nav.tabs a:hover{border-color:var(--acc)}
+nav.tabs a{transition:background .2s,color .2s,border-color .2s}nav.tabs a[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#171614;font-weight:600}
 section{padding:46px 0 10px}
 section>.wrap>h2{font-size:clamp(26px,3.4vw,36px)}
 .lede{color:var(--soft);max-width:68ch;margin:8px 0 22px}
@@ -331,6 +332,28 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-copy]'); if (c) { const tx = c.parentElement.querySelector('code').textContent; navigator.clipboard && navigator.clipboard.writeText(tx).then(() => { c.textContent = 'Copied'; setTimeout(() => c.textContent = 'Copy', 1500); }).catch(() => {}); }
 });
 picker(); panel(); compare();
+
+// scroll spy: the section link follows the section on screen
+const nav = document.querySelector('nav.tabs'), navWrap = nav.querySelector('.wrap');
+const links = [...nav.querySelectorAll('a')], secs = links.map(l => document.querySelector(l.getAttribute('href')));
+let spyCur = -2;
+function spy() {
+  const line = nav.getBoundingClientRect().bottom + 48;
+  let i = -1;
+  secs.forEach((sc, k) => { if (sc && sc.getBoundingClientRect().top <= line) i = k; });
+  if (i >= 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = secs.length - 1;
+  if (i === spyCur) return;
+  spyCur = i;
+  links.forEach((l, k) => k === i ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
+  if (i >= 0 && navWrap.scrollWidth > navWrap.clientWidth) {
+    const l = links[i];
+    navWrap.scrollTo({ left: l.offsetLeft - navWrap.offsetLeft - (navWrap.clientWidth - l.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+let spyTick = 0;
+addEventListener('scroll', () => { if (!spyTick) { spyTick = 1; requestAnimationFrame(() => { spyTick = 0; spy(); }); } }, { passive: true });
+addEventListener('resize', () => { spyCur = -2; spy(); });
+spy();
 }
 </script>
 </body>
