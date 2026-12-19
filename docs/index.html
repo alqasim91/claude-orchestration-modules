@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude plans, other models build: a visual guide</title>
-<meta name="claude:search" content="A visual guide to six Claude Code orchestration setups where Claude Opus plans and reviews while other AI models build code. Visitors tick the subscriptions they have to find a matching module, then explore flow charts of who builds, reviews and fixes, and quota fallbacks. Dark warm layout with coloured model families, like a developer docs landing page.">
-<meta name="description" content="A visual guide to six Claude Code orchestration modules: Opus plans and reviews, while Claude, Gemini (Antigravity), Codex or free OpenCode models build.">
+<meta name="claude:search" content="A visual guide to seven Claude Code orchestration setups where Claude Opus plans and reviews while other AI models build code. Visitors tick the subscriptions they have to find a matching module, then explore flow charts of who builds, reviews and fixes, and quota fallbacks. Dark warm layout with coloured model families, like a developer docs landing page.">
+<meta name="description" content="A visual guide to seven Claude Code orchestration modules: Opus plans and reviews, while Claude, Gemini (Antigravity), Codex or free OpenCode models build.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -136,7 +136,7 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}@media(max-width:560px){html
 <header><div class="wrap">
  <div>
   <h1>Claude plans, other models build</h1>
-  <p>Six ready-to-copy setups for Claude Code. Opus plans the work and judges it. Cheaper models build it in parallel: Claude itself, Gemini through Antigravity, OpenAI's Codex, or free OpenCode models.</p>
+  <p>Seven ready-to-copy setups for Claude Code. Opus plans the work and judges it (on Max or Ultra, Sonnet coordinates and Fable approves). Cheaper models build it in parallel: Claude itself, Gemini through Antigravity, OpenAI's Codex, or free OpenCode models.</p>
   <div class="cta"><a class="btn go" href="#pick">Find your module</a><a class="btn" href="https://github.com/alqasim91/claude-orchestration-modules">View on GitHub</a></div>
   <p class="note">An independent, community setup. Not made or endorsed by Anthropic, Google or OpenAI. Model names, limits and benchmark figures are as written in each module's README; check them before relying on them.</p>
  </div>
@@ -178,7 +178,7 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}@media(max-width:560px){html
 
 <section id="pick"><div class="wrap">
  <h2>Which module fits your plans?</h2>
- <p class="lede">Tick what you pay for. Every module needs Claude Pro. The list shows the modules you can run, the ones that use the most of what you have first.</p>
+ <p class="lede">Tick what you pay for. Every module needs Claude Pro; the Fable module needs Max or Ultra. The list shows the modules you can run, the ones that use the most of what you have first.</p>
  <div class="pick">
   <div class="toggles" id="toggles"></div>
   <div class="results" id="results" aria-live="polite"></div>
@@ -225,7 +225,8 @@ const PLANS = [
  {k:'claude', name:'Claude Pro', note:'Needed by every module', c:'var(--claude)', locked:true},
  {k:'google', name:'Google AI Pro', note:'For Antigravity (agy) and Gemini', c:'var(--gemini)'},
  {k:'chatgpt', name:'ChatGPT plan with Codex', note:'For codex exec (Plus or higher)', c:'var(--codex)'},
- {k:'opencode', name:'Free OpenCode models are fine', note:'No plan; some free models may log or train on prompts', c:'var(--open)'}
+ {k:'opencode', name:'Free OpenCode models are fine', note:'No plan; some free models may log or train on prompts', c:'var(--open)'},
+ {k:'max', name:'Claude Max or Ultra', note:'For Fable, on top of Claude', c:'var(--claude)'}
 ];
 // s(label, family) steps; 'n' = record and continue, 'u' = ask you
 const M = [
@@ -235,6 +236,12 @@ const M = [
   review:{n:400, lo:'Sonnet reviewer', hi:'Opus reviewer', extra:['Opus also reviews Opus-built, fixer, sensitive or hard-to-diagnose tasks, and diffs over 5 files.']},
   ladder:[['Haiku',[['Sonnet','c'],['Opus fixer','c'],['Ask you','u']]],['Sonnet',[['Sonnet again','c'],['Opus fixer','c'],['Ask you','u']]],['Opus',[['Opus fixer','c'],['Ask you','u']]]],
   quota:[['Small jobs skip the pipeline','2 tasks or fewer, nothing sensitive: one Sonnet build, one Sonnet review.'],['5-hour limit hit','Wait for the reset. The weekly limit is shared with your claude.ai chats.'],['Save quota','Send /clear between unrelated pieces of work. Each extra agent costs 45-80k tokens of setup.']]},
+ {id:'fable', name:'Claude Max (Fable)', folder:'Claude Max (Fable)', slug:'claude-max-fable', needs:['claude','max'],
+  sum:'For Max and Ultra plans. Sonnet medium runs the main chat and starts every agent. Opus medium reviews the plan with you in a nested session and gives each task a model and effort by the seven letters. Fable approves the plan and reviews everything Opus builds or fixes. At most 3 agents at once; progress.md records who built and reviewed each task.',
+  who:{c:[['Sonnet (medium)','main chat: brainstorms, writes build prompt.md, starts every agent'],['Opus (medium)','nested plan session: reviews and routes the plan with you'],['Fable (medium)','approves the plan, reviews Opus-built work'],['Opus reviewer (medium)','reviews Haiku and Sonnet work'],['Sonnet / Opus builders','medium or high, as the plan routes'],['Haiku','scout, docs, packaging, progress.md']]},
+  review:{n:0, lo:'', hi:'Opus (Haiku and Sonnet work) or Fable (Opus work)', extra:['Haiku- or Sonnet-built: Opus medium reviews. Opus-built: Fable medium reviews.','New features go back through Opus and Fable; bugs take the fix ladder.']},
+  ladder:[['Haiku or Sonnet',[['Sonnet high','c'],['Opus medium (Fable reviews)','c'],['Ask you','u']]],['Opus medium or high',[['Opus high','c'],['Ask you','u']]]],
+  quota:[['Plan session waits','Sonnet starts the nested plan session; it waits until you switch it to Opus and type go.'],['3 agents at once','Never two on the same file. The rest start as slots free up.'],['A ladder runs out','That task stops; Sonnet asks you with options. Other tasks keep going.']]},
  {id:'hydrogen', name:'Claude + Antigravity (Hydrogen)', folder:'Claude + Antigravity (Hydrogen)', slug:'claude-antigravity-hydrogen', needs:['claude','google'],
   sum:'Gemini 4 Hydrogen (medium, or high when Opus picks it) builds every non-design task. Opus medium reviews every task. A failed review goes to Neon (medium or high, matching the build), then Opus medium. Neon takes the hard tasks, Carbon is the escalation, and Hydrogen low scouts. The Antigravity module to use now that Argon and Flash are gone.',
   who:{g:[['Hydrogen medium','default builder, mini-tasks or bulk'],['Hydrogen high','when Opus picks it for a harder task'],['Neon medium / high','first fix of Hydrogen medium / high work'],['Neon high','hard and long-horizon tasks'],['Carbon high','escalation after Neon'],['Hydrogen low','read-only scout']],a:[['Sonnet / Opus','non-design specialists']],c:[['Opus','plans and judges'],['Sonnet builder','design shells, fixes'],['Opus builder','sensitive work, second fix of Hydrogen work'],['Opus reviewer (medium)','every review']]},
@@ -273,7 +280,7 @@ const planPill = k => { const p = PLANS.find(x => x.k === k); return `<span clas
 const fixLen = m => Math.max(...m.ladder.map(r => r[1].filter(s => s[1] !== 'n' && s[1] !== 'u' && !/review/i.test(s[0])).length));
 
 // picker
-let have = {claude:true, google:false, chatgpt:false, opencode:false};
+let have = {claude:true, google:false, chatgpt:false, opencode:false, max:false};
 function picker() {
   document.getElementById('toggles').innerHTML = PLANS.map(p => `<button class="tg" style="--c:${p.c}" data-p="${p.k}" aria-pressed="${have[p.k]}" ${p.locked ? 'disabled' : ''}><span class="box"></span><span>${esc(p.name)}<small>${esc(p.note)}</small></span></button>`).join('');
   const fit = M.filter(m => m.needs.every(n => have[n])).sort((a, b) => b.needs.length - a.needs.length);
@@ -307,7 +314,7 @@ function panel() {
      <div class="cmd"><code>bash ${esc(ad)}/install.sh</code><button class="btn" data-copy>Copy</button></div>
      <p style="margin:10px 0 0;font-size:14px">Windows PowerShell:</p>
      <div class="cmd"><code>powershell -ExecutionPolicy Bypass -File ${esc(ad)}\\install.ps1</code><button class="btn" data-copy>Copy</button></div>
-     <p class="cl">Then start a new session, choose Opus, and run <a href="${REPO}/blob/main/${encodeURIComponent(m.folder)}/${m.id === 'claude-only' ? 'README.md' : 'test-prompt.md'}">${m.id === 'claude-only' ? 'the README\'s test' : 'test-prompt.md'}</a>.</p></div>
+     <p class="cl">Then start a new session, ${m.id === 'fable' ? 'choose Sonnet with Medium effort' : 'choose Opus'}, and run <a href="${REPO}/blob/main/${encodeURIComponent(m.folder)}/${m.id === 'claude-only' ? 'README.md' : 'test-prompt.md'}">${m.id === 'claude-only' ? 'the README\'s test' : 'test-prompt.md'}</a>.</p></div>
    </div>`;
 }
 
