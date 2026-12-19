@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/modules-6-1c1a17" alt="6 modules">
+  <img src="https://img.shields.io/badge/modules-7-1c1a17" alt="7 modules">
   <img src="https://img.shields.io/badge/planner-Claude%20Opus-d97757" alt="Planner: Claude Opus">
   <img src="https://img.shields.io/badge/builders-Claude%20%C2%B7%20Gemini%20%C2%B7%20Codex%20%C2%B7%20OpenCode-1c1a17" alt="Builders: Claude, Gemini, Codex, OpenCode">
   <img src="https://img.shields.io/badge/install-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-58a08c" alt="Install on Mac, Windows and Linux">
@@ -30,7 +30,7 @@ Rules every module shares: design and sensitive work (migrations, access policie
 
 ## Pick your module
 
-Every module needs **Claude Pro**. Then follow what else you have.
+Every module needs **Claude Pro**. Then follow what else you have. On **Claude Max or Ultra** (with Fable), see module 6.
 
 <p align="center"><img src="docs/assets/pick-your-module.png" alt="Pick your module. Nothing else: Claude only. Free OpenCode models: Claude + Opencode. ChatGPT plan with Codex: Claude + Codex. Google AI Pro: Claude + Antigravity (Hydrogen). Google AI Pro + free OpenCode: Claude + Antigravity + Opencode (Hydrogen). Google AI Pro + ChatGPT Plus: Claude + Antigravity + Codex." width="100%"></p>
 
@@ -69,11 +69,18 @@ Open a module's `README.md` for step-by-step setup on Mac and Windows, and its `
 | **Claude + Antigravity + Opencode (Hydrogen)** | Claude Pro + Google AI Pro (OpenCode is free) | Hydrogen (medium) builds, OpenCode takes the overflow, scouting and media, Neon the hard tasks, Carbon escalates. | [Guide](<Claude + Antigravity + Opencode (Hydrogen)/README.md>) · [Zip](<Claude + Antigravity + Opencode (Hydrogen)/claude-antigravity-opencode-hydrogen-files.zip>) · [Test](<Claude + Antigravity + Opencode (Hydrogen)/test-prompt.md>) |
 | **Claude + Antigravity + Codex** | Claude Pro + Google AI Pro + ChatGPT Plus | Hydrogen (medium) and Neon build, Sol reviews read-only, `scripts/relay.sh` runs the loop; Claude has the final say. | [Guide](<Claude + Antigravity + Codex/README.md>) · [Zip](<Claude + Antigravity + Codex/claude-antigravity-codex-files.zip>) · [Test](<Claude + Antigravity + Codex/test-prompt.md>) |
 
+### 6. Claude Max / Ultra (Fable)
+
+| Module | You need | In one line | Files |
+|---|---|---|---|
+| **Claude Max (Fable)** | Claude Max or Ultra (with Fable) | Sonnet coordinates the main chat; Opus reviews and routes the plan with you in a nested session; Fable approves the plan and reviews Opus's work. | [Guide](<Claude Max (Fable)/README.md>) · [Zip](<Claude Max (Fable)/claude-max-fable-files.zip>) · [Test](<Claude Max (Fable)/test-prompt.md>) |
+
 <details><summary><b>What each module does, in full</b></summary>
 
 | Setup | You need | What it does |
 |---|---|---|
 | **Claude only** | Claude Pro | Opus plans, scores and reviews. Haiku scouts, Haiku, Sonnet and Opus build by task difficulty, an Opus fixer takes over after failed reviews. Pro plan only, no `agy` needed. |
+| **Claude Max (Fable)** | Claude Max or Ultra (with Fable) | Sonnet medium runs the main chat: brainstorms, writes `build prompt.md` in phases and starts every agent, never approving a plan itself. Opus medium reviews the plan with you in a session nested under the main chat, scores each task on the seven letters and assigns Haiku, Sonnet medium/high or Opus medium/high. Fable medium approves the plan (or returns findings for you to decide). Opus medium reviews Haiku and Sonnet work (fix: Sonnet high, then Opus medium with a Fable review); Fable reviews Opus work (fix: Opus high). At most 3 agents at once; `progress.md` records who built and reviewed each task. New features go back through Opus and Fable; bugs take the fix ladder. |
 | **Claude + Codex** | Claude Pro + a ChatGPT plan with Codex | Opus plans in phases. Luna, Terra and Sol build several tasks at once through `codex exec` on a ChatGPT plan. No relay subagent, graded reviews, three fix rounds, quota fallback. |
 | **Claude + Opencode** | Claude Pro (OpenCode free models need no plan) | Opus plans in phases. Ten free OpenCode models build tasks at once through `opencode run`; the script falls back to the next model when one hits its free limit. Zero-retention models for private code, graded reviews, four fix rounds, Claude only fallback. |
 | **Claude + Antigravity (Hydrogen)** | Claude Pro + Google AI Pro | Opus plans in waves. Gemini 4 Hydrogen (medium) builds every non-design task (Hydrogen high when a task needs more reasoning); Opus medium reviews every task; a failed review goes to Neon (medium, or high for Hydrogen-high work), then Opus medium; Gemini 4 Neon takes the hard ones and takes over if Hydrogen fails review too often; Gemini 4 Carbon (medium/high only) is the escalation after Neon and for long-horizon hard reasoning; Hydrogen low scouts (read-only). All Gemini models share one quota pool, with no Gemini fallback when it is drained (follow the drained-pool question). Quota fallback. |
@@ -102,7 +109,7 @@ Every module installs the same way. `<module>` is the folder name inside the zip
    Unzip <module>-files.zip in this folder, then read <module>/SETUP.md and follow it.
    ```
    Claude unzips the files, asks one question (may it edit files without asking each time) and installs the module.
-3. **Start a new session and choose Opus.** Then run the module's `test-prompt.md`.
+3. **Start a new session and choose Opus** (Sonnet with medium effort for Claude Max (Fable)). Then run the module's `test-prompt.md`.
 
 Prefer a terminal? Each module has a one-command installer. Mac, Linux or Git Bash: `bash <module>/install.sh`. Windows PowerShell: `powershell -ExecutionPolicy Bypass -File <module>\install.ps1`. Running it again is safe.
 
@@ -118,7 +125,7 @@ The original minimal setup guides ([English](setup/mac-setup-en.md) · [Egyptian
   install.sh / install.ps1  one-command installer (Mac, Linux, Windows)
   SETUP.md                  setup steps Claude Code follows
   settings.json             approvals list (merged into .claude/settings.json)
-  agents/                   5 to 7 subagents (go to .claude/agents/)
+  agents/                   5 to 10 subagents (go to .claude/agents/)
   rules/                    on-demand rule files (not in Claude only)
   scripts/                  the agy, codex, opencode or relay runner scripts
   <module>-files.zip        the same files, zipped
@@ -138,6 +145,13 @@ Claude only/
   settings.json                         approvals list (merged into .claude/settings.json)
   agents/                               7 subagents (go to .claude/agents/)
   claude-only-files.zip                 the same files, zipped
+Claude Max (Fable)/
+  README.md, CLAUDE.md, install.sh / install.ps1, SETUP.md, settings.json
+  agents/                               10 subagents (go to .claude/agents/)
+  rules/                                2 rule files, the plan session's and the fix ladders (go to .claude/fable/)
+  templates/                            build prompt.md and progress.md layouts
+  claude-max-fable-files.zip            the same files, zipped
+  test-prompt.md
 Claude + Codex/
   README.md, CLAUDE.md, AGENTS.md, install.sh / install.ps1, SETUP.md, settings.json
   agents/                               5 subagents (go to .claude/agents/)
