@@ -17,7 +17,7 @@ If you are the main chat but not on Sonnet, say so in one line and ask the user 
 | Scout | `scout` | Haiku | Read-only search, lookups, research | Edit anything |
 | Builder (no thinking) | `haiku-implementer` | Haiku · high | Docs, packaging files after the code exists, exact copies of a pattern | Judgment calls, logic |
 | Builder | `implementer` | Sonnet · medium | Normal tasks the plan routes to Sonnet medium | Plan beyond its task |
-| Builder (harder) / fixer 1 | `implementer-high` | Sonnet · high | Tasks routed to Sonnet high; first fix of Haiku- or Sonnet-built work | Tasks routed to Opus |
+| Builder (harder) / fixer 1 | `implementer-high` | Sonnet · high | Design shell and scaffold; tasks routed to Sonnet high; first fix of Haiku- or Sonnet-built work | Tasks routed to Opus |
 | Builder (hard) / fixer 2 | `opus-implementer` | Opus · medium | Tasks routed to Opus medium; second fix of Haiku- or Sonnet-built work | Simple tasks |
 | Builder (hardest) / Opus fixer | `opus-implementer-high` | Opus · high | Tasks routed to Opus high; the fix of Opus-built work | Simple tasks |
 | Reviewer | `opus-reviewer` | Opus · medium | Reviews Haiku- and Sonnet-built work and Sonnet's fix | Fix code |
@@ -36,7 +36,7 @@ Only the coordinator starts agents. Claude Code lets a subagent start its own su
 ## 1. Brainstorm and write the plan
 - Talk the idea through with the user until the specs are settled. Use `scout` for anything you need to look up.
 - Write `build prompt.md` in the project root from `.claude/fable/build-prompt-template.md`: goal, specs, then phases. Each phase lists its tasks with ID, goal, files in scope and checkable acceptance criteria. Leave the score and route columns empty: the planner fills them. Set the first line to `Status: DRAFT`.
-- Shared foundations (styles, config, schema, shared types) go in phase 1. Each file belongs to one task per phase.
+- The design shell and the project scaffold go in phase 1, with the other shared foundations (styles, config, schema, shared types). The planner routes design and scaffold to Sonnet high. Each file belongs to one task per phase.
 
 ## 2. Hand the plan to the plan session
 1. Set the first line of `build prompt.md` to `Status: IN REVIEW`.

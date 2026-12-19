@@ -33,7 +33,7 @@ Everything runs on your Claude plan. No other subscription is needed.
 | Haiku, Sonnet medium or Sonnet high | Opus · medium | Sonnet · high fixes | Opus · medium | Opus · medium fixes | Fable · medium | stop, ask you |
 | Opus medium or Opus high | Fable · medium | Opus · high fixes | Fable · medium | stop, ask you | - | - |
 
-Haiku only gets work that needs no thinking: docs, scouting, packaging files after the code exists, exact copies of a pattern.
+The design shell and the project scaffold always go to Sonnet high in phase 1, as in the other modules. Haiku only gets work that needs no thinking: docs, scouting, packaging files after the code exists, exact copies of a pattern.
 
 ## New features vs fixes
 
@@ -46,6 +46,7 @@ Each task gets 0, 1 or 2 on each letter: **A**mbiguity, **N**ovelty, **C**ouplin
 
 | Route | When (first match wins) |
 |---|---|
+| Sonnet · high | the design shell and the project scaffold, always, before scoring |
 | Opus · high | three or more letters = 2, or D = 2 and S = 2 |
 | Opus · medium | D = 2, two letters = 2, S = 2 with N ≥ 1, or A = 2 with C = 2 |
 | Haiku | A, R, S, V, D all 0, total ≤ 2, complete spec, a tool can check it |
@@ -74,7 +75,7 @@ claude-max-fable/
     ├── haiku-implementer.md   ← Haiku · high · no-thinking tasks
     ├── progress-writer.md     ← Haiku · writes progress.md only
     ├── implementer.md         ← Sonnet · medium · builds
-    ├── implementer-high.md    ← Sonnet · high · builds, fix 1
+    ├── implementer-high.md    ← Sonnet · high · design, scaffold, builds, fix 1
     ├── opus-implementer.md    ← Opus · medium · builds, fix 2
     ├── opus-implementer-high.md ← Opus · high · builds, fixes Opus work
     ├── opus-reviewer.md       ← Opus · medium · reviews Haiku and Sonnet work

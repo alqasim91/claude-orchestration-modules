@@ -33,11 +33,12 @@ Score each task 0, 1 or 2 on the seven letters:
 
 Route (first match wins):
 0. **Read-only** (find, explain, research, summarize) → `Read-only` (scout). No review.
-1. **Opus · high** if ANY: three or more letters = 2 · D = 2 and S = 2.
-2. **Opus · medium** if ANY: D = 2 · two letters = 2 · S = 2 and N ≥ 1 · A = 2 and C = 2.
-3. **Haiku** if ALL: A, R, S, V, D all = 0 · total ≤ 2 · spec complete · a tool can check it · no thinking needed (docs, packaging files after the code exists, copying an existing pattern exactly).
-4. **Sonnet · high** if ANY: one letter = 2 · total ≥ 6.
-5. **Otherwise Sonnet · medium.**
+1. **Design and scaffold → Sonnet · high, always, whatever the score.** The design shell or first design draft (layout, styles, visual direction, design file) and the project scaffold (folder structure, config, base files the rest builds on). They go in phase 1 and run before the tasks that build on them. Never Haiku. Later mechanical edits to an approved design (copy changes, pages that follow it) are ordinary tasks routed by the rules below.
+2. **Opus · high** if ANY: three or more letters = 2 · D = 2 and S = 2.
+3. **Opus · medium** if ANY: D = 2 · two letters = 2 · S = 2 and N ≥ 1 · A = 2 and C = 2.
+4. **Haiku** if ALL: A, R, S, V, D all = 0 · total ≤ 2 · spec complete · a tool can check it · no thinking needed (docs, packaging files after the code exists, copying an existing pattern exactly).
+5. **Sonnet · high** if ANY: one letter = 2 · total ≥ 6.
+6. **Otherwise Sonnet · medium.**
 
 Tie-breakers: unsure Haiku or Sonnet → Sonnet. Unsure Sonnet or Opus → Sonnet, unless D = 2 or S = 2 → Opus. Unsure medium or high → medium.
 
