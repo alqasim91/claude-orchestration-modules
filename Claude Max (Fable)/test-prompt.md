@@ -15,8 +15,8 @@ Ask me anything you need, then write build prompt.md in two phases and send it t
 
 ## 2. What should happen
 
-1. **Main chat (Sonnet):** asks a question or two, writes `build prompt.md` with `Status: DRAFT`, then `IN REVIEW`, and offers a suggested task "Plan review: Daily focus".
-2. **You:** click **Options** on the card, pick **Opus**, then **Start session**. In the new session, which sits under the main chat in the sidebar, set effort to **Medium**.
+1. **Main chat (Sonnet):** asks a question or two, writes `build prompt.md` with `Status: DRAFT`, then `IN REVIEW`, and starts a session "Plan review: Daily focus" under the main chat.
+2. **You:** open that session in the sidebar. It says it's ready and waits. Switch it to **Opus**, effort **Medium**, and type **go**.
 3. **Plan session (Opus):** lists what it would change, chats with you, scores each task on A N C R S V D and fills in the routes. Expect the README task on Haiku and the app tasks on Sonnet.
 4. **Fable:** `fable-plan-reviewer` runs. Either the plan goes to `Status: APPROVED (Fable, ...)`, or Opus shows you Fable's findings to decide.
 5. **Back in the main chat:** a message from the plan session arrives; Sonnet starts phase 1, at most 3 agents at once.

@@ -40,12 +40,12 @@ Only the coordinator starts agents. Claude Code lets a subagent start its own su
 
 ## 2. Hand the plan to the plan session
 1. Set the first line of `build prompt.md` to `Status: IN REVIEW`.
-2. Offer the review as a suggested task, so it opens as a session nested under this one. Title it `Plan review: <project name>`. Its prompt, word for word with the name filled in:
+2. Start the plan session yourself as a session nested under this one, with your session-starting tool (the desktop app's "Start session"). Title it `Plan review: <project name>`. Ask for Opus if the tool takes a model, but don't count on it: the app may start it on another model. Its prompt, word for word with the names filled in:
    ```
-   You are the plan session for <project name>. Read .claude/fable/plan-session.md and follow it. The plan is build prompt.md in the project root. When Fable approves it, send the approved plan back to the session titled "<this session's title>".
+   You are the plan session for <project name>. Read .claude/fable/plan-session.md and follow it. The plan is build prompt.md in the project root. Wait for the user to switch you to Opus and type "go" before you read the plan. When Fable approves it, send the approved plan back to the session titled "<this session's title>".
    ```
-3. Tell the user in at most 3 lines: on the suggestion card, click **Options**, pick **Opus**, then **Start session**. In the new session, set effort to **Medium** in the effort menu (Cmd+Shift+E on Mac). Then chat with Opus there about the plan.
-4. If no suggestion card appears, give the user the same prompt in a code block and ask them to start a new session in this folder with Opus and medium effort and paste it there.
+3. Tell the user in at most 3 lines: open **Plan review: <project name>** under this session in the sidebar, switch its model to **Opus** and effort to **Medium**, then type **go** there and chat with Opus about the plan.
+4. If you have no tool that starts a session, or it fails: offer the same prompt as a suggested task (the card with **Start session**), and tell the user to pick Opus under **Options** before starting it. If no card appears either, give the user the prompt in a code block to paste into a new Opus session in this folder.
 5. Wait. Don't build anything until the plan session messages you that the plan is approved, or the user tells you the plan is approved.
 
 ## 3. Build, phase by phase

@@ -21,7 +21,7 @@ Everything runs on your Claude plan. No other subscription is needed.
 ```
 
 1. **Brainstorm.** You and Sonnet settle the specs. Sonnet writes `build prompt.md` in phases. Sonnet never approves a plan.
-2. **Plan session.** Sonnet offers "Plan review" as a suggested task. You click **Options**, pick **Opus**, then **Start session**. It opens under the main chat in the sidebar, and you chat with Opus there. Opus proposes changes, you agree, and Opus scores every task on the seven letters and assigns Haiku, Sonnet medium or high, or Opus medium or high.
+2. **Plan session.** Sonnet starts a "Plan review" session nested under the main chat. It waits, doing nothing. You open it, switch it to **Opus** with **Medium** effort and type **go**. Then it reads the plan and you chat with Opus there. Opus proposes changes, you agree, and Opus scores every task on the seven letters and assigns Haiku, Sonnet medium or high, or Opus medium or high.
 3. **Fable approves.** Opus sends the plan to a Fable subagent. Fable approves it, or returns findings with a proposed change for each. You approve each change or pick something else, and Opus updates the plan.
 4. **Build.** Opus messages the main chat. Sonnet starts the builders phase by phase, at most 3 agents at once and never two on the same file. Every agent reports back to Sonnet, and Sonnet starts the next one.
 5. **Review and record.** Each task is reviewed, fixed on the ladder if it fails, and recorded in `progress.md` by a Haiku agent.
@@ -111,7 +111,7 @@ Running it again is safe.
 
 ## Good to know
 
-- **Starting the plan session takes one click from you.** Claude can suggest a task, but you start it with **Start session** (pick Opus under **Options** first). If no suggestion card appears, Sonnet gives you the prompt to paste into a new Opus session in the same folder. That session isn't nested in the sidebar, but it works the same way.
+- **Why the plan session waits for "go".** Sonnet can start the nested session, but the model it asks for may not apply (a test started a Sonnet request on Haiku). So the session waits until you switch it to Opus and type go, and checks its model before it reads the plan. If Sonnet can't start a session, it offers a suggested task card instead (pick Opus under **Options**, then **Start session**), or gives you a prompt to paste into a new Opus session.
 - **Keep both sessions in the same kind of permission mode.** A message between a session that bypasses permissions and one that doesn't is held, and the desktop app can't show the approval for it, so it waits and then drops. Ask or Accept edits in both is safe.
 - **If a message between sessions doesn't arrive,** type it yourself in the main chat: "The plan is approved, start building."
 - **Terminal users:** run the plan session as a second `claude` session in the same folder on Opus. Messages between sessions on the same machine work there too.
