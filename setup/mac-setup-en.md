@@ -1,6 +1,6 @@
 # Claude plans, Gemini 4 Argon builds: Mac setup with agy
 
-> Note: this is the original two-file setup, kept for the first video. **Antigravity no longer offers Argon, so these steps no longer work as written.** Use the [Claude + Antigravity (Hydrogen)](<../Claude + Antigravity (Hydrogen)/README.md>) module instead: it has a one-command installer and builds with Gemini 4 Hydrogen (medium).
+> Note: this is the original two-file setup, kept for the first video. **Antigravity no longer offers Argon, so these steps no longer work as written.** Use the [Claude + Antigravity (Helium)](<../Claude + Antigravity (Helium)/README.md>) module instead: it has a one-command installer and builds with Gemini Helium (medium).
 
 Claude Code (desktop app, Opus) plans, reviews and verifies. Gemini 4 Argon writes the code through Google's Antigravity command line tool, `agy`. Follow the steps in order. Copy each command exactly.
 

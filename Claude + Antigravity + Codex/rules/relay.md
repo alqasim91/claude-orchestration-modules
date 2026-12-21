@@ -5,7 +5,7 @@ Runs the whole agy and Codex loop for one task with no Claude in between: build,
 
 # Calling it
 ```
-scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<comma list>" --brief .agc/briefs/<slug>.md [--check "<shell cmd>"]... [--worktree <path>] [--hard] [--step-timeout <min>]
+scripts/relay.sh --task <slug> --route helium|neon --owns "<comma list>" --brief .agc/briefs/<slug>.md [--check "<shell cmd>"]... [--worktree <path>] [--hard] [--step-timeout <min>]
 scripts/relay.sh --resume <slug> --claude-verdict pass|fail --notes <file>
 scripts/relay.sh --status <slug>
 ```
@@ -45,7 +45,7 @@ Spawn `log-reader` (Haiku low) with the log paths from the summary. It returns t
 Setup asks once, yes or no, whether Claude may edit files here without asking (`install.sh --accept-edits` or `--no-accept-edits`). Yes sets `defaultMode: acceptEdits` in `.claude/settings.json`, so a run can finish while the user is away. agy always runs `-p --mode accept-edits --print-timeout 0`; with no shell, the checks are the script's job. Never add `--dangerously-skip-permissions`.
 
 # Unverified, check on the first real run
-- Hydrogen and Neon ids in `agy models`; whether `--mode accept-edits` blocks nothing a build needs.
+- Helium and Neon ids in `agy models`; whether `--mode accept-edits` blocks nothing a build needs.
 - Codex quota error wording, reset-time format, Sol and Astra sharing one pool on Plus.
 - Whether `agy` runs in parallel (the caps in `CLAUDE.md` are guesses).
 - Exit 3 retry: re-running the same call after the reset time continues the task.

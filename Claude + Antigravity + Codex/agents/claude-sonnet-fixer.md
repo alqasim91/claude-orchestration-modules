@@ -1,6 +1,6 @@
 ---
 name: claude-sonnet-fixer
-description: Fixer on the Claude plan (Sonnet, effort medium). Applies a reviewer's numbered defect list as a fix rung for Hydrogen, Neon or Codex built work when the agy Claude pool is drained. Fixes only; never builds new work, never reviews and never a relay.
+description: Fixer on the Claude plan (Sonnet, effort medium). Applies a reviewer's numbered defect list as a fix rung for Helium, Neon or Codex built work when the agy Claude pool is drained. Fixes only; never builds new work, never reviews and never a relay.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium

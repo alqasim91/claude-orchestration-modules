@@ -3,14 +3,14 @@ Read this before the first fix step of a run (any review returned FAIL, or `rela
 # Routes (the script walks them; Claude only judges at exit 10)
 Reviewer verdict: first line `PASS` or `FAIL`, then numbered notes (`file:line`, problem, required change). Notes go verbatim into the next fix prompt. Codex reviews run `codex exec --sandbox read-only`.
 
-**Claude gate on every task.** A Sol PASS never ends a task: it exits 10 (`needs-claude-review`) and jumps straight to the Claude review (Sonnet up to 800 changed lines, Opus above or hard/sensitive). Claude PASS = done (exit 0 only after `--resume --claude-verdict pass`). The next task that depends on it starts only then. Claude FAIL lands on the Claude-stage ladder below (the Codex-reviewed rungs are skipped): Hydrogen route Neon high, then agy Sonnet/Opus, then ask; Neon route agy Sonnet/Opus, then ask.
+**Claude gate on every task.** A Sol PASS never ends a task: it exits 10 (`needs-claude-review`) and jumps straight to the Claude review (Sonnet up to 800 changed lines, Opus above or hard/sensitive). Claude PASS = done (exit 0 only after `--resume --claude-verdict pass`). The next task that depends on it starts only then. Claude FAIL lands on the Claude-stage ladder below (the Codex-reviewed rungs are skipped): Helium route Neon high, then agy Sonnet/Opus, then ask; Neon route agy Sonnet/Opus, then ask.
 
-**Hydrogen task** (`--route hydrogen`)
+**Helium task** (`--route helium`)
 
 | Step | Who | Then |
 |---|---|---|
-| build | Hydrogen medium | Sol medium reviews |
-| fix 1 | Hydrogen high | Sol medium reviews |
+| build | Helium medium | Sol medium reviews |
+| fix 1 | Helium high | Sol medium reviews |
 | fix 2 | Sol medium | **Claude review** (exit 10) |
 | fix 3 | Neon high | Claude review |
 | fix 4 | agy Sonnet/Opus | Claude review |
@@ -40,5 +40,5 @@ Every fix is reviewed again, with the earlier defects in the reviewer's prompt.
 
 # Using it
 - After exit 10: spawn the reviewer, write its verdict to `.agc/notes/<task>.md`, call `relay.sh --resume <task> --claude-verdict pass|fail --notes <file>`. `fail` moves to the next fix step on the Claude-stage ladder (after a failed Opus fix: the Astra consult, then one Opus retry); `pass` ends the task (the only way to exit 0). The script runs the fix and the checks, and stops again with 10, 11 or 0. Details: `relay.md`.
-- A fix of Hydrogen or Neon work keeps the task's `owns:` and its whole diff in the prompt.
+- A fix of Helium or Neon work keeps the task's `owns:` and its whole diff in the prompt.
 - When the user must be asked (exit 11), say in words which defects are left, which rungs were used and the summary path. Record it in `.agc/last-run.md`.

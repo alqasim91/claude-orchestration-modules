@@ -1,13 +1,13 @@
-Read this only when picking a model or effort for a task that is not a plain Hydrogen build, or when editing the pool. Reference: `scripts/agy-run.sh` and `scripts/codex-run.sh` are the source of truth for aliases and effort suffixes; keep CLAUDE.md in step. Plans: ChatGPT Plus, Google AI Pro, Claude Pro.
+Read this only when picking a model or effort for a task that is not a plain Helium build, or when editing the pool. Reference: `scripts/agy-run.sh` and `scripts/codex-run.sh` are the source of truth for aliases and effort suffixes; keep CLAUDE.md in step. Plans: ChatGPT Plus, Google AI Pro, Claude Pro.
 
-IDs: Hydrogen `gemini-4-hydrogen-<effort>`, Neon `gemini-4-neon-<effort>` (Hydrogen and Neon ids from the Hydrogen module's `agy models` output; verify on first real run). Codex ids from learn.chatgpt.com/docs/models. Efforts: low, medium, high, xhigh.
+IDs: Helium `gemini-helium-<effort>`, Neon `gemini-4-neon-<effort>` (Helium ids from the user's `agy models` output on 2026-12-21, Neon ids from the Helium module's; verify on first real run). Codex ids from learn.chatgpt.com/docs/models. Efforts: low, medium, high, xhigh.
 
 # Antigravity models (`agy`, via `relay.sh` or `agy-run.sh`)
 
 | Alias | Model | Use for | Pool |
 |---|---|---|---|
-| hydrogen | `gemini-4-hydrogen-medium` (fix rung 1 at `gemini-4-hydrogen-high`) | **Default builder** for every non-design build task. Fix rung 1. Never reviews | Gemini pool (`gemini-pool`) |
-| neon | `gemini-4-neon-high` (`-xhigh` only for the hardest) | **Hard tasks**, and fix rung 2 for Hydrogen work. Never reviews, never designs. Sol never fixes Neon work | Gemini pool (same one) |
+| helium | `gemini-helium-medium` (fix rung 1 at `gemini-helium-high`) | **Default builder** for every non-design build task. Fix rung 1. Never reviews | Gemini pool (`gemini-pool`) |
+| neon | `gemini-4-neon-high` (`-xhigh` only for the hardest) | **Hard tasks**, and fix rung 2 for Helium work. Never reviews, never designs. Sol never fixes Neon work | Gemini pool (same one) |
 | sonnet | agy Claude Sonnet 5.5 | **Fixes only**, late rungs. Never builds, never reviews | agy Claude pool (`claude-pool`) |
 | opus | agy Claude Opus 5.5 | **Fixes only**, last agy rung. Never builds, never reviews | agy Claude pool (same one) |
 
@@ -17,7 +17,7 @@ No Carbon. One `gemini-pool` marker covers every `gemini-*` model: one drained, 
 
 | Alias | Model | Use for |
 |---|---|---|
-| sol | `gpt-6.2-sol` | **Reviewer** of agy work (read-only, `--sandbox read-only`): medium for Hydrogen work, **high for Neon work and hard tasks**. Fixer for Hydrogen work. Builder only when the Gemini pool is drained (medium; high for hard) |
+| sol | `gpt-6.2-sol` | **Reviewer** of agy work (read-only, `--sandbox read-only`): medium for Helium work, **high for Neon work and hard tasks**. Fixer for Helium work. Builder only when the Gemini pool is drained (medium; high for hard) |
 | terra | `gpt-6.1-terra` | Docs, copy, content pages (medium) |
 | luna | `gpt-6-luna` | Scouting, lookups, read-only (low); tests, formatting, mechanical edits (medium) |
 | astra | `gpt-6.2-astra` | **Read-only consultant only** (`fix-ladders.md`): advice after a failed Opus fix, once per task, `--consult`, medium effort, never high. Never builds, fixes or reviews, never edits files. `codex-run.sh` refuses it in any write mode |

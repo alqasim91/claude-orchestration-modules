@@ -32,7 +32,7 @@ Rules every module shares: design and sensitive work (migrations, access policie
 
 Every module needs **Claude Pro**. Then follow what else you have. On **Claude Max or Ultra** (with Fable), see module 6.
 
-<p align="center"><img src="docs/assets/pick-your-module.png" alt="Pick your module. Nothing else: Claude only. Free OpenCode models: Claude + Opencode. ChatGPT plan with Codex: Claude + Codex. Google AI Pro: Claude + Antigravity (Hydrogen). Google AI Pro + free OpenCode: Claude + Antigravity + Opencode (Hydrogen). Google AI Pro + ChatGPT Plus: Claude + Antigravity + Codex." width="100%"></p>
+<p align="center"><img src="docs/assets/pick-your-module.png" alt="Pick your module. Nothing else: Claude only. Free OpenCode models: Claude + Opencode. ChatGPT plan with Codex: Claude + Codex. Google AI Pro: Claude + Antigravity (Helium). Google AI Pro + free OpenCode: Claude + Antigravity + Opencode (Helium). Google AI Pro + ChatGPT Plus: Claude + Antigravity + Codex." width="100%"></p>
 
 ## The modules
 
@@ -48,7 +48,7 @@ Open a module's `README.md` for step-by-step setup on Mac and Windows, and its `
 
 | Module | You need | In one line | Files |
 |---|---|---|---|
-| **Claude + Antigravity (Hydrogen)** | Claude Pro + Google AI Pro | Gemini 4 Hydrogen (medium, or high when a task needs it) builds, Opus medium reviews every task, Neon then Opus medium fix. | [Guide](<Claude + Antigravity (Hydrogen)/README.md>) · [Zip](<Claude + Antigravity (Hydrogen)/claude-antigravity-hydrogen-files.zip>) · [Test](<Claude + Antigravity (Hydrogen)/test-prompt.md>) |
+| **Claude + Antigravity (Helium)** | Claude Pro + Google AI Pro | Gemini Helium (medium, or high when a task needs it) builds, Opus medium reviews every task, Neon then Opus medium fix. | [Guide](<Claude + Antigravity (Helium)/README.md>) · [Zip](<Claude + Antigravity (Helium)/claude-antigravity-helium-files.zip>) · [Test](<Claude + Antigravity (Helium)/test-prompt.md>) |
 
 ### 3. Claude + Codex
 
@@ -66,8 +66,8 @@ Open a module's `README.md` for step-by-step setup on Mac and Windows, and its `
 
 | Module | You need | In one line | Files |
 |---|---|---|---|
-| **Claude + Antigravity + Opencode (Hydrogen)** | Claude Pro + Google AI Pro (OpenCode is free) | Hydrogen (medium) builds, OpenCode takes the overflow, scouting and media, Neon the hard tasks, Carbon escalates. | [Guide](<Claude + Antigravity + Opencode (Hydrogen)/README.md>) · [Zip](<Claude + Antigravity + Opencode (Hydrogen)/claude-antigravity-opencode-hydrogen-files.zip>) · [Test](<Claude + Antigravity + Opencode (Hydrogen)/test-prompt.md>) |
-| **Claude + Antigravity + Codex** | Claude Pro + Google AI Pro + ChatGPT Plus | Hydrogen (medium) and Neon build, Sol reviews read-only, `scripts/relay.sh` runs the loop; Claude has the final say. | [Guide](<Claude + Antigravity + Codex/README.md>) · [Zip](<Claude + Antigravity + Codex/claude-antigravity-codex-files.zip>) · [Test](<Claude + Antigravity + Codex/test-prompt.md>) |
+| **Claude + Antigravity + Opencode (Helium)** | Claude Pro + Google AI Pro (OpenCode is free) | Helium (medium) builds, OpenCode takes the overflow, scouting and media, Neon the hard tasks, Carbon escalates. | [Guide](<Claude + Antigravity + Opencode (Helium)/README.md>) · [Zip](<Claude + Antigravity + Opencode (Helium)/claude-antigravity-opencode-helium-files.zip>) · [Test](<Claude + Antigravity + Opencode (Helium)/test-prompt.md>) |
+| **Claude + Antigravity + Codex** | Claude Pro + Google AI Pro + ChatGPT Plus | Helium (medium) and Neon build, Sol reviews read-only, `scripts/relay.sh` runs the loop; Claude has the final say. | [Guide](<Claude + Antigravity + Codex/README.md>) · [Zip](<Claude + Antigravity + Codex/claude-antigravity-codex-files.zip>) · [Test](<Claude + Antigravity + Codex/test-prompt.md>) |
 
 ### 6. Claude Max / Ultra (Fable)
 
@@ -83,9 +83,9 @@ Open a module's `README.md` for step-by-step setup on Mac and Windows, and its `
 | **Claude Max (Fable)** | Claude Max or Ultra (with Fable) | Sonnet medium runs the main chat: brainstorms, writes `build prompt.md` in phases and starts every agent, never approving a plan itself. Opus medium reviews the plan with you in a session nested under the main chat, scores each task on the seven letters and assigns Haiku, Sonnet medium/high or Opus medium/high. Fable medium approves the plan (or returns findings for you to decide). Opus medium reviews Haiku and Sonnet work (fix: Sonnet high, then Opus medium with a Fable review); Fable reviews Opus work (fix: Opus high). At most 3 agents at once; `progress.md` records who built and reviewed each task. New features go back through Opus and Fable; bugs take the fix ladder. |
 | **Claude + Codex** | Claude Pro + a ChatGPT plan with Codex | Opus plans in phases. Luna, Terra and Sol build several tasks at once through `codex exec` on a ChatGPT plan. No relay subagent, graded reviews, three fix rounds, quota fallback. |
 | **Claude + Opencode** | Claude Pro (OpenCode free models need no plan) | Opus plans in phases. Ten free OpenCode models build tasks at once through `opencode run`; the script falls back to the next model when one hits its free limit. Zero-retention models for private code, graded reviews, four fix rounds, Claude only fallback. |
-| **Claude + Antigravity (Hydrogen)** | Claude Pro + Google AI Pro | Opus plans in waves. Gemini 4 Hydrogen (medium) builds every non-design task (Hydrogen high when a task needs more reasoning); Opus medium reviews every task; a failed review goes to Neon (medium, or high for Hydrogen-high work), then Opus medium; Gemini 4 Neon takes the hard ones and takes over if Hydrogen fails review too often; Gemini 4 Carbon (medium/high only) is the escalation after Neon and for long-horizon hard reasoning; Hydrogen low scouts (read-only). All Gemini models share one quota pool, with no Gemini fallback when it is drained (follow the drained-pool question). Quota fallback. |
-| **Claude + Antigravity + Opencode (Hydrogen)** | Claude Pro + Google AI Pro (OpenCode free models need no plan) | Opus plans in phases. Gemini 4 Hydrogen (medium) is the default builder for exact mini-tasks and bulk work, and its first fix try runs at high. OpenCode free models are the overflow and fallback and handle scouting, images and big inputs. Gemini 4 Neon takes the hard tasks; Gemini 4 Carbon (medium/high only) is the escalation after Neon and for long-horizon hard reasoning; Hydrogen low is the scout fallback. All Gemini models share one quota pool; when it is drained there is no Gemini fallback and OpenCode takes over silently. Fix ladder Hydrogen, Neon, Carbon, Sonnet, Opus. Claude plan designs, reviews and fixes. Claude only fallback. |
-| **Claude + Antigravity + Codex** | Claude Pro + Google AI Pro + ChatGPT Plus | Opus plans, then one call per task to `scripts/relay.sh`, which runs the whole loop with no Claude in between. Gemini 4 Hydrogen (medium) builds (its fix runs at high), Gemini 4 Neon takes the hard tasks, and GPT 6.2 Sol reviews read-only through `codex exec`; Terra does docs, Luna scouts, Astra is a read-only medium-only consultant (never writes). Fixes go back to the builder family, then agy Sonnet/Opus, with a Claude Sonnet/Opus review on every task (800-line rule); a Sol PASS never ends a task. Design and shell work stay on Claude. Gemini and Codex pools drain separately: 5-hour limits wait, weekly limits switch family, and when both are drained it asks you before switching to Claude only. |
+| **Claude + Antigravity (Helium)** | Claude Pro + Google AI Pro | Opus plans in waves. Gemini Helium (medium) builds every non-design task (Helium high when a task needs more reasoning); Opus medium reviews every task; a failed review goes to Neon (medium, or high for Helium-high work), then Opus medium; Gemini 4 Neon takes the hard ones and takes over if Helium fails review too often; Gemini 4 Carbon (medium/high only) is the escalation after Neon and for long-horizon hard reasoning; Helium low scouts (read-only). All Gemini models share one quota pool, with no Gemini fallback when it is drained (follow the drained-pool question). Quota fallback. |
+| **Claude + Antigravity + Opencode (Helium)** | Claude Pro + Google AI Pro (OpenCode free models need no plan) | Opus plans in phases. Gemini Helium (medium) is the default builder for exact mini-tasks and bulk work, and its first fix try runs at high. OpenCode free models are the overflow and fallback and handle scouting, images and big inputs. Gemini 4 Neon takes the hard tasks; Gemini 4 Carbon (medium/high only) is the escalation after Neon and for long-horizon hard reasoning; Helium low is the scout fallback. All Gemini models share one quota pool; when it is drained there is no Gemini fallback and OpenCode takes over silently. Fix ladder Helium, Neon, Carbon, Sonnet, Opus. Claude plan designs, reviews and fixes. Claude only fallback. |
+| **Claude + Antigravity + Codex** | Claude Pro + Google AI Pro + ChatGPT Plus | Opus plans, then one call per task to `scripts/relay.sh`, which runs the whole loop with no Claude in between. Gemini Helium (medium) builds (its fix runs at high), Gemini 4 Neon takes the hard tasks, and GPT 6.2 Sol reviews read-only through `codex exec`; Terra does docs, Luna scouts, Astra is a read-only medium-only consultant (never writes). Fixes go back to the builder family, then agy Sonnet/Opus, with a Claude Sonnet/Opus review on every task (800-line rule); a Sol PASS never ends a task. Design and shell work stay on Claude. Gemini and Codex pools drain separately: 5-hour limits wait, weekly limits switch family, and when both are drained it asks you before switching to Claude only. |
 
 </details>
 
@@ -95,13 +95,15 @@ Antigravity no longer offers **Argon** or **Gemini Flash**, so three modules wer
 
 | Retired | Use instead |
 |---|---|
-| Claude + Antigravity (Argon) | [Claude + Antigravity (Hydrogen)](<Claude + Antigravity (Hydrogen)/README.md>) |
-| Claude + Antigravity (Flash) | [Claude + Antigravity (Hydrogen)](<Claude + Antigravity (Hydrogen)/README.md>) |
-| Claude + Antigravity + Opencode (Flash) | [Claude + Antigravity + Opencode (Hydrogen)](<Claude + Antigravity + Opencode (Hydrogen)/README.md>) |
+| Claude + Antigravity (Argon) | [Claude + Antigravity (Helium)](<Claude + Antigravity (Helium)/README.md>) |
+| Claude + Antigravity (Flash) | [Claude + Antigravity (Helium)](<Claude + Antigravity (Helium)/README.md>) |
+| Claude + Antigravity + Opencode (Flash) | [Claude + Antigravity + Opencode (Helium)](<Claude + Antigravity + Opencode (Helium)/README.md>) |
+
+On December 21, 2026 the two Hydrogen modules switched their builder to **Gemini Helium** and were renamed: Claude + Antigravity (Hydrogen) is now Claude + Antigravity (Helium), and Claude + Antigravity + Opencode (Hydrogen) is now Claude + Antigravity + Opencode (Helium). Their Hydrogen files are in the [archive](archive/README.md).
 
 ## Install in three steps
 
-Every module installs the same way. `<module>` is the folder name inside the zip, for example `claude-antigravity-hydrogen`.
+Every module installs the same way. `<module>` is the folder name inside the zip, for example `claude-antigravity-helium`.
 
 1. **Get the zip.** Download it from the module's folder and put it in your project folder.
 2. **Paste one line** into a new Claude Code session in that folder:
@@ -167,19 +169,19 @@ Claude + Opencode/
   claude-opencode-files.zip             the same files, zipped
   test-prompt.md
   model-research.md                     notes on the free models
-Claude + Antigravity (Hydrogen)/
+Claude + Antigravity (Helium)/
   README.md, CLAUDE.md, AGENTS.md, install.sh / install.ps1, SETUP.md, settings.json
   agents/                               7 subagents (go to .claude/agents/)
   rules/                                5 on-demand rule files (go to .claude/m10/)
   scripts/agy-run.sh                    agy runner (go to scripts/, chmod +x)
-  claude-antigravity-hydrogen-files.zip the same files, zipped
+  claude-antigravity-helium-files.zip the same files, zipped
   test-prompt.md
-Claude + Antigravity + Opencode (Hydrogen)/
+Claude + Antigravity + Opencode (Helium)/
   README.md, CLAUDE.md, AGENTS.md, install.sh / install.ps1, SETUP.md, settings.json
   agents/                               7 subagents (go to .claude/agents/)
   rules/                                5 on-demand rule files (go to .claude/m11/)
   scripts/agy-run.sh, opencode-run.sh   agy and OpenCode runners (go to scripts/, chmod +x)
-  claude-antigravity-opencode-hydrogen-files.zip   the same files, zipped
+  claude-antigravity-opencode-helium-files.zip   the same files, zipped
   test-prompt.md
 Claude + Antigravity + Codex/
   README.md, CLAUDE.md, AGENTS.md, install.sh / install.ps1, SETUP.md, settings.json

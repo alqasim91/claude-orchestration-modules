@@ -8,7 +8,7 @@
 #       --brief <file> [--worktree <path>] [--partial] [--no-fallback]
 #   scripts/agy-run.sh --status
 # Models (only these four families):
-#   hydrogen -> gemini-4-hydrogen-<effort>   default builder, alias means medium (hydrogen-high for its fix); xhigh exists
+#   helium -> gemini-helium-<effort>   default builder, alias means medium (helium-high for its fix); xhigh exists
 #   neon     -> gemini-4-neon-<effort>       hard tasks, alias means high; xhigh only for the hardest
 #   sonnet   -> claude-sonnet-5-5-<effort>   FIXES ONLY (never build, never review). Alias means medium
 #   opus     -> claude-opus-5-5-<effort>     FIXES ONLY (never build, never review). Alias means medium
@@ -63,11 +63,11 @@ CONC_RE='concurrent|too many sessions|another session|already running|locked'
 
 # ================= ALIASES (edit together with CLAUDE.md) =================
 alias_family() {   # $1 alias word (no suffix); prints the family or returns 1
-  case "$1" in hydrogen|neon|sonnet|opus) echo "$1" ;; *) return 1 ;; esac
+  case "$1" in helium|neon|sonnet|opus) echo "$1" ;; *) return 1 ;; esac
 }
 family_id() {      # $1 family  $2 effort
   case "$1" in
-    hydrogen) echo "gemini-4-hydrogen-$2" ;;
+    helium) echo "gemini-helium-$2" ;;
     neon)     echo "gemini-4-neon-$2" ;;
     sonnet)   echo "claude-sonnet-5-5-$2" ;;
     opus)     echo "claude-opus-5-5-$2" ;;
@@ -150,7 +150,7 @@ done
 [ -f "$BRIEF" ] || die "brief not found: $BRIEF"
 NOTES=""   # extra report lines (defaults applied)
 note() { NOTES="${NOTES}$*"$'\n'; }
-[ -n "$MODEL" ] || MODEL="hydrogen"
+[ -n "$MODEL" ] || MODEL="helium"
 if [ -z "$TASK" ]; then TASK="t-$(date +%s)-$$"; note "task slug missing: generated $TASK"; fi
 [[ "$TASK" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "bad --task slug (use lowercase letters, digits, dashes): $TASK"
 [ -z "$OWNS" ] && OWNS_SET=0
@@ -169,21 +169,21 @@ case "$_a" in
   *-high)   _e=high;   _a="${_a%-high}" ;;
 esac
 if FAMILY=$(alias_family "$_a"); then
-  _d=medium; [ "$FAMILY" = "neon" ] && _d=high   # neon means high; hydrogen means medium
+  _d=medium; [ "$FAMILY" = "neon" ] && _d=high   # neon means high; helium means medium
   EFFORT="${_e:-$_d}"
   ID=$(family_id "$FAMILY" "$EFFORT")
 else
   FAMILY=""; ID="$MODEL"
   case "$ID" in
-    gemini-4-hydrogen-*) FAMILY=hydrogen; EFFORT="${ID##*-}" ;;
+    gemini-helium-*) FAMILY=helium; EFFORT="${ID##*-}" ;;
     gemini-4-neon-*)     FAMILY=neon;     EFFORT="${ID##*-}" ;;
     claude-sonnet-5-5-*) FAMILY=sonnet;   EFFORT="${ID##*-}" ;;
     claude-opus-5-5-*)   FAMILY=opus;     EFFORT="${ID##*-}" ;;
   esac
 fi
-[ -n "$FAMILY" ] || die "refused: only hydrogen, neon, sonnet and opus run on agy (no Carbon): $MODEL"
+[ -n "$FAMILY" ] || die "refused: only helium, neon, sonnet and opus run on agy (no Carbon): $MODEL"
 case "$FAMILY:$EFFORT" in
-  hydrogen:low|hydrogen:medium|hydrogen:high|hydrogen:xhigh) ;;
+  helium:low|helium:medium|helium:high|helium:xhigh) ;;
   neon:low|neon:medium|neon:high|neon:xhigh) ;;
   sonnet:low|sonnet:medium|sonnet:high|opus:low|opus:medium|opus:high) ;;
   *) die "refused: bad effort for $FAMILY: $EFFORT" ;;

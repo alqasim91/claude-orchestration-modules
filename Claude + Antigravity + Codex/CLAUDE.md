@@ -15,7 +15,7 @@ Claude (Opus, this session) is the planner and the judge, never the builder. **E
 | `.claude/agc/relay.md` | Before the first `relay.sh` call of a run, and after any exit other than 0 |
 | `.claude/agc/fix-ladders.md` | Before the first fix step of a run (exit 10, exit 11 or any FAIL) |
 | `.claude/agc/fallback.md` | Exit 3 or 4, an active quota marker, a `--status` showing a drained family, or the user mentions Claude only |
-| `.claude/agc/models.md` | Only when picking a model or effort for a task that is not a plain Hydrogen build, or editing the pool |
+| `.claude/agc/models.md` | Only when picking a model or effort for a task that is not a plain Helium build, or editing the pool |
 | `.claude/agc/worktree.md` | Only when file sets cannot be disjoint |
 
 After a context reset, compaction or resume: re-read this file and every rule file whose trigger fired. Rebuild the plan from `.agc/last-run.md`, `git status` and `relay.sh --status <task>` per task. Continue by delegating, never inline.
@@ -30,14 +30,14 @@ Guards that hold even if a file is not read:
 
 ## Models and routes (details: `models.md`, `fix-ladders.md`)
 Plans: ChatGPT Plus, Google AI Pro, Claude Pro.
-- **Hydrogen** (`gemini-4-hydrogen-medium`): default builder; its own fix runs at `gemini-4-hydrogen-high`. **Neon** (`gemini-4-neon-high`; xhigh only for the hardest): hard tasks. No Carbon.
-- **Codex Sol** (`gpt-6.2-sol`): reviews agy work read-only (medium on Hydrogen work, **high on Neon work and hard tasks**) and fixes Hydrogen work. **Terra** docs and content, **Luna** scouting and mechanical edits. **Astra** (`gpt-6.2-astra`): read-only consultant only (advice, never code or edits), medium, never high, at most once per task.
+- **Helium** (`gemini-helium-medium`): default builder; its own fix runs at `gemini-helium-high`. **Neon** (`gemini-4-neon-high`; xhigh only for the hardest): hard tasks. No Carbon.
+- **Codex Sol** (`gpt-6.2-sol`): reviews agy work read-only (medium on Helium work, **high on Neon work and hard tasks**) and fixes Helium work. **Terra** docs and content, **Luna** scouting and mechanical edits. **Astra** (`gpt-6.2-astra`): read-only consultant only (advice, never code or edits), medium, never high, at most once per task.
 - **agy Sonnet and Opus**: fixes only, never build or review.
 - **Claude Pro**: `sonnet-reviewer` for 800 changed lines or fewer, `opus-reviewer` above 800 and for every hard or sensitive task. `log-reader` (Haiku low) only on failure or timeout.
 
 | Task | Route (every fix is followed by a review) |
 |---|---|
-| Hydrogen | Hydrogen medium builds, Sol medium reviews, Hydrogen high fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER. Any Sol PASS jumps straight to the Claude review |
+| Helium | Helium medium builds, Sol medium reviews, Helium high fixes, Sol reviews, Sol fixes, **Claude review**, Neon high fixes, Claude reviews, agy Sonnet/Opus fixes, Claude reviews, still failing: ASK THE USER. Any Sol PASS jumps straight to the Claude review |
 | Neon | Neon builds, **Sol high** reviews, Neon fixes, Sol reviews, **Claude review**, agy Sonnet/Opus fixes, Claude reviews, ASK THE USER. Never Sol medium on Neon work. Any Sol PASS jumps straight to the Claude review |
 | Astra | Consultant only, once per task: when an agy Opus or Claude Opus fix fails its first Claude review, Astra medium reads the diff and notes read-only and writes advice to `.agc/notes/<task>-astra.md`; the same Opus fixer retries once with it; Claude reviews; still FAIL: ASK THE USER. Never writes or edits. Codex drained: no Astra |
 
@@ -56,14 +56,14 @@ Run end to end. Never use AskUserQuestion or choice boxes. The plan is announced
 2. **Sensitive files -> `claude-opus-builder`**, labeled `opus-sensitive (reason)`. Judged by layer (migrations, access policies, money or stock server functions, auth, crypto); the rest of the feature is an ordinary build.
 3. Tiny, exactly described edit -> `claude-haiku-builder`.
 4. Docs, copy, content pages -> Codex **Terra** medium (`codex-run.sh`), reviewed by `sonnet-reviewer`.
-5. **Every other build -> `relay.sh --route hydrogen`.**
+5. **Every other build -> `relay.sh --route helium`.**
 6. Hard task (multi-file, tricky logic, long-horizon) -> `relay.sh --route neon --hard`.
 - Claude-built and Terra/Luna work gets a Claude review (800-line cut) with no relay.
 - Every task gets a route; every route is a builder, never the main session.
 
 ## Running a task with relay.sh
 ```
-scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<comma list>" --brief .agc/briefs/<slug>.md [--check "<shell cmd>"]... [--worktree <path>] [--hard] [--step-timeout <min>]
+scripts/relay.sh --task <slug> --route helium|neon --owns "<comma list>" --brief .agc/briefs/<slug>.md [--check "<shell cmd>"]... [--worktree <path>] [--hard] [--step-timeout <min>]
 ```
 - **ONE Bash call per task**, `run_in_background: true`, all of a wave in one message. Wait for notifications; never poll.
 - Read **only the summary (`.agc/summaries/<task>.md`) and the diff**. Never the logs.
@@ -86,7 +86,7 @@ scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<comma list>" --bri
 ## Fallback (details: `fallback.md`)
 Reset time under 5 hours = 5-hour limit: that pool waits, the other keeps working. Later reset = weekly: switch family. No reset time: wait once, then treat as weekly.
 - Gemini weekly drained: Sol medium builds (high for hard), no Codex review, straight to Claude review; fixes Sol, agy Sonnet/Opus (Astra consult rule applies after a failed Opus fix).
-- Codex weekly drained: Hydrogen or Neon builds, first Codex review skipped; fixes Neon, agy Sonnet/Opus.
+- Codex weekly drained: Helium or Neon builds, first Codex review skipped; fixes Neon, agy Sonnet/Opus.
 - agy Claude pool drained: those fixes go to `claude-sonnet-fixer` or `claude-opus-builder`.
 - **Both drained: STOP and ask** ("wait for the reset, or switch to Claude only?"). Claude only is the `Claude only` module, never a standing default.
 
@@ -99,21 +99,21 @@ Setup asks once, yes or no: may Claude edit files here without asking each time?
 | id | route (reason) | owns | after |
 |---|---|---|---|
 | w0-shell | claude-sonnet-builder (design shell) | `site/styles.css`, `.agc/contract.md` | - |
-| w1-home | relay hydrogen (bulk build) | `site/index.html` | w0-shell |
+| w1-home | relay helium (bulk build) | `site/index.html` | w0-shell |
 | w1-engine | relay neon --hard (tricky logic) | `src/engine/*` | - |
 | w1-db | claude-opus-builder (opus-sensitive: migration) | `db/migrations/0042.sql` | - |
 
 - `id`: lowercase-kebab slug (`--task`, brief, worktree and branch name). `owns`: exact paths, or `none` for Luna scouting. `after`: ids needed first.
 - **Wave 0** = foundations (design shell, schema, types, scaffolding, `.agc/contract.md`); runs alone. **Wave N** = every task whose `after` is done, launched together. Review a wave completely before the next.
 - Shared names live in `.agc/contract.md`, written by wave 0; briefs say "Read `.agc/contract.md` first. Use only the names defined there."
-- State each choice in one line before launching: `w1-home -> relay hydrogen (bulk build)`.
+- State each choice in one line before launching: `w1-home -> relay helium (bulk build)`.
 
 ## Concurrency caps (guesses; edit this table; agy's concurrent-session limit is unverified)
 
 | Limit | Max running at once |
 |---|---|
 | Total tasks | 4 |
-| agy tasks (Hydrogen, Neon) | 3 |
+| agy tasks (Helium, Neon) | 3 |
 | Codex tasks (reviews included) | 3 |
 
 - A task counts from launch until its `relay.sh` call returns. Claude subagents count toward the total only.
@@ -143,7 +143,7 @@ Changed lines = added + removed from `git diff --numstat` on owned files plus ne
 - Never accept "done" on a report alone. Agy and Luna reports are leads: verify what you act on.
 
 ## Final summary (always required)
-**To the user, at most 8 short plain lines, no table:** what was built and how to open it; what is still open; who did the work, one line (e.g. "Hydrogen built 3, Neon 1, Sol reviewed 4, Claude reviewed 2 and designed the styles"); anything the user must decide (an exit 11 or 4 question goes here); "Details: .agc/last-run.md". Also print any line the user's prompt explicitly asks for.
+**To the user, at most 8 short plain lines, no table:** what was built and how to open it; what is still open; who did the work, one line (e.g. "Helium built 3, Neon 1, Sol reviewed 4, Claude reviewed 2 and designed the styles"); anything the user must decide (an exit 11 or 4 question goes here); "Details: .agc/last-run.md". Also print any line the user's prompt explicitly asks for.
 
 **Detailed record -> `.agc/last-run.md`, overwritten each run:** the table below; fixes by rung; pool waits and switches; cap changes; worktree use; open items; minor choices.
 
@@ -151,7 +151,7 @@ Changed lines = added + removed from `git diff --numstat` on owned files plus ne
 |---|---|---|---|---|---|---|---|---|
 
 ## Unverified, check on the first real run
-- Hydrogen and Neon ids in `agy models`; headless `--mode accept-edits` behavior.
+- Helium and Neon ids in `agy models`; headless `--mode accept-edits` behavior.
 - Codex quota error wording and reset-time format; Sol and Astra sharing one pool on Plus.
 - Exit 3 retry (re-running the same call) and the agy concurrency limit.
 - Astra consult launch (`codex-run.sh --consult --model astra-medium`, read-only) after a failed Opus fix.

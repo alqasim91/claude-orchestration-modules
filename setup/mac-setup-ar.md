@@ -2,7 +2,7 @@
 
 <div dir="rtl">
 
-> ملحوظة: ده الإعداد الأصلي بملفين، سايبينه عشان الفيديو الأول. **Antigravity مبقاش فيه Argon، فالخطوات دي مش هتشتغل زي ما هي مكتوبة.** استخدم موديول [Claude + Antigravity (Hydrogen)](<../Claude + Antigravity (Hydrogen)/README.md>) بداله: فيه أمر تثبيت واحد، وبيبني بـ Gemini 4 Hydrogen (medium).
+> ملحوظة: ده الإعداد الأصلي بملفين، سايبينه عشان الفيديو الأول. **Antigravity مبقاش فيه Argon، فالخطوات دي مش هتشتغل زي ما هي مكتوبة.** استخدم موديول [Claude + Antigravity (Helium)](<../Claude + Antigravity (Helium)/README.md>) بداله: فيه أمر تثبيت واحد، وبيبني بـ Gemini Helium (medium).
 
 Claude Code (تطبيق الديسكتوب، موديل Opus) بيخطط ويراجع ويتحقق. و Gemini 4 Argon هو اللي بيكتب الكود عن طريق أداة Antigravity CLI من Google، واسمها `agy`. اتبع الخطوات بالترتيب، وانسخ كل أمر زي ما هو بالظبط.
 

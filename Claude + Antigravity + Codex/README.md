@@ -1,8 +1,8 @@
 # Claude + Antigravity + Codex: Gemini and Codex build and review each other, Claude judges
 
-**Three plans, one loop.** Gemini 4 Hydrogen and Neon (through `agy`, Google AI Pro) build. GPT 6.2 Sol (through `codex exec`, ChatGPT Plus) reviews read-only. A script, `scripts/relay.sh`, runs the whole build, check, review, fix loop with no Claude in between. Claude Opus only plans, then makes ONE call per task and reads the summary and the diff. Claude Pro does design, shell work, the Claude reviews and the last fix rungs.
+**Three plans, one loop.** Gemini Helium and Neon (through `agy`, Google AI Pro) build. GPT 6.2 Sol (through `codex exec`, ChatGPT Plus) reviews read-only. A script, `scripts/relay.sh`, runs the whole build, check, review, fix loop with no Claude in between. Claude Opus only plans, then makes ONE call per task and reads the summary and the diff. Claude Pro does design, shell work, the Claude reviews and the last fix rungs.
 
-Not sure which module to use? Pick this one if you have Google AI Pro, ChatGPT Plus and Claude Pro. With only two of the three, pick Claude + Antigravity (Hydrogen) or Claude + Codex.
+Not sure which module to use? Pick this one if you have Google AI Pro, ChatGPT Plus and Claude Pro. With only two of the three, pick Claude + Antigravity (Helium) or Claude + Codex.
 
 Claude Opus is the boss. It never edits files, not even a one-liner, and never runs builds. Even Opus-level work runs in a subagent.
 
@@ -10,9 +10,9 @@ Claude Opus is the boss. It never edits files, not even a one-liner, and never r
 
 | Model | Runs through | Role |
 |---|---|---|
-| Hydrogen medium (`gemini-4-hydrogen-medium`, alias `hydrogen`) | `agy` | Default builder. Fixes its own work once, at high (`gemini-4-hydrogen-high`). Never reviews. |
-| Neon high (`gemini-4-neon-high`, alias `neon`) | `agy` | Hard tasks (xhigh only for the hardest). Fixes Hydrogen's work. Never reviews. |
-| Sol (`gpt-6.2-sol`) | `codex exec` | Reviewer (its PASS never ends a task, Claude does): medium for Hydrogen work, high for Neon work and hard tasks, always read-only. Also fixes Hydrogen work and builds when Gemini is drained. |
+| Helium medium (`gemini-helium-medium`, alias `helium`) | `agy` | Default builder. Fixes its own work once, at high (`gemini-helium-high`). Never reviews. |
+| Neon high (`gemini-4-neon-high`, alias `neon`) | `agy` | Hard tasks (xhigh only for the hardest). Fixes Helium's work. Never reviews. |
+| Sol (`gpt-6.2-sol`) | `codex exec` | Reviewer (its PASS never ends a task, Claude does): medium for Helium work, high for Neon work and hard tasks, always read-only. Also fixes Helium work and builds when Gemini is drained. |
 | Terra | `codex exec` | Docs and content. |
 | Luna | `codex exec` | Scouting and mechanical work. |
 | Astra (`gpt-6.2-astra`) | `codex exec` | Read-only consultant, medium only, never high. Never writes code or edits files. Called at most once per task, when an Opus fix fails its first Claude review. |
@@ -54,7 +54,7 @@ agy
 ```
 agy models
 ```
-Make sure `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium` and `claude-opus-5-5-medium` are in the list.
+Make sure `gemini-helium-medium`, `gemini-helium-high`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium` and `claude-opus-5-5-medium` are in the list.
 
 ## Step 4. Install the Codex CLI
 **Mac**
@@ -112,11 +112,11 @@ The allow-list covers `scripts/relay.sh`, `agy-run.sh`, `codex-run.sh`, read-onl
 ## Routes
 Every fix is followed by a review. A reviewer answers `PASS` or `FAIL` on the first line, then numbered notes (`file:line`, problem, required change). The notes go verbatim into the next fix prompt.
 
-| Step | Hydrogen task | Neon task |
+| Step | Helium task | Neon task |
 |---|---|---|
-| Build | Hydrogen medium | Neon high |
+| Build | Helium medium | Neon high |
 | Review 1 | Sol medium (read-only) | Sol HIGH (read-only) |
-| Fix 1 | Hydrogen | Neon |
+| Fix 1 | Helium | Neon |
 | Review 2 | Sol | Sol |
 | Fix 2 | Sol | Claude review, then agy Sonnet/Opus fix |
 | Review 3 | Claude (Sonnet or Opus) | Claude |
@@ -127,15 +127,15 @@ Every fix is followed by a review. A reviewer answers `PASS` or `FAIL` on the fi
 | Still failing | Ask the user | |
 
 - Sol never reviews Neon work at medium and never fixes Neon work.
-- Any Sol PASS in the table jumps straight to the Claude review (Review 3). A Claude FAIL goes to the Claude-stage fix that follows (Neon high on a Hydrogen task, then agy Sonnet/Opus), never back to the Codex-reviewed rungs.
+- Any Sol PASS in the table jumps straight to the Claude review (Review 3). A Claude FAIL goes to the Claude-stage fix that follows (Neon high on a Helium task, then agy Sonnet/Opus), never back to the Codex-reviewed rungs.
 - Astra (medium) is a read-only consultant. It is called once per task, only when an agy Opus or Claude Opus fix fails its first Claude review. It saves advice to `.agc/notes/<task>-astra.md`; the same Opus fixer retries once with it, then Claude reviews. It never writes or edits. Codex drained: no Astra.
-- **Claude gate:** a Sol PASS never ends a task. It jumps to the Claude review; only a Claude PASS finishes the task and releases the next one that depends on it. A Claude FAIL goes to the next Claude-stage fix (Hydrogen route: Neon high, then agy Sonnet/Opus, then ask; Neon route: agy Sonnet/Opus, then ask).
+- **Claude gate:** a Sol PASS never ends a task. It jumps to the Claude review; only a Claude PASS finishes the task and releases the next one that depends on it. A Claude FAIL goes to the next Claude-stage fix (Helium route: Neon high, then agy Sonnet/Opus, then ask; Neon route: agy Sonnet/Opus, then ask).
 - Claude reviews: Sonnet for 800 changed lines or fewer, Opus above 800 and for every hard or sensitive task. The main chat never reads a full diff.
 - Codex reviews run `codex exec --sandbox read-only`.
 - Details live in `.claude/agc/fix-ladders.md`.
 
 ## The relay script
-`scripts/relay.sh --task <slug> --route hydrogen|neon --owns "<files>" --brief <file> [--check "<cmd>"]...` runs the loop with no Claude in between. agy headless has no shell, so the script runs your checks itself. Claude makes ONE Bash call per task and reads only the summary (`.agc/summaries/<task>.md`) and the diff.
+`scripts/relay.sh --task <slug> --route helium|neon --owns "<files>" --brief <file> [--check "<cmd>"]...` runs the loop with no Claude in between. agy headless has no shell, so the script runs your checks itself. Claude makes ONE Bash call per task and reads only the summary (`.agc/summaries/<task>.md`) and the diff.
 
 | Exit | Meaning |
 |---|---|
@@ -158,7 +158,7 @@ One marker per pool, in `.claude/agy-quota/` (`gemini-pool` for all Gemini model
 | Drained | What happens |
 |---|---|
 | Gemini weekly | Sol builds (medium, high for hard), no Codex review step, straight to Claude review. Fixes go Sol, agy Sonnet/Opus (Astra consult rule after a failed Opus fix). |
-| Codex weekly | Hydrogen/Neon build, the first Codex review is skipped, straight to Claude review. Fixes go Neon, agy Sonnet/Opus. |
+| Codex weekly | Helium/Neon build, the first Codex review is skipped, straight to Claude review. Fixes go Neon, agy Sonnet/Opus. |
 | agy Claude pool | Those fixes move to Claude Pro Sonnet/Opus subagents. |
 | Both families | STOP and ask you before switching to Claude only. Never a standing default. |
 
@@ -173,4 +173,4 @@ One marker per pool, in `.claude/agy-quota/` (`gemini-pool` for all Gemini model
 - **Secrets stay out.** Env files, keys and credentials make Claude stop and ask. Subagents follow the same rule.
 - **Shared quotas.** All Gemini models share ONE pool. Parallel runs drain it faster.
 - **Review every diff.** File ownership is enforced by instructions, not the filesystem.
-- **Unverified, check on the first real run:** the Hydrogen and Neon model ids, whether `agy` opens the browser sign-in from Claude, whether `agy` allows concurrent sessions, the Codex quota error wording and reset-time format, whether Sol and Astra share one pool on Plus, whether the `effort` setting in the agent files is honored, and whether the scripts run on Windows (they are bash scripts, so Git Bash is likely needed).
+- **Unverified, check on the first real run:** the Helium and Neon model ids, whether `agy` opens the browser sign-in from Claude, whether `agy` allows concurrent sessions, the Codex quota error wording and reset-time format, whether Sol and Astra share one pool on Plus, whether the `effort` setting in the agent files is honored, and whether the scripts run on Windows (they are bash scripts, so Git Bash is likely needed).

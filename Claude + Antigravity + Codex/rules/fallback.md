@@ -5,7 +5,7 @@ Three pools, one marker each (written atomically by the script into `.claude/agy
 
 | Family | Covers | Marker |
 |---|---|---|
-| Gemini | every `gemini-*` model (Hydrogen, Neon) | `.claude/agy-quota/gemini-pool` |
+| Gemini | every `gemini-*` model (Helium, Neon) | `.claude/agy-quota/gemini-pool` |
 | agy Claude | agy Sonnet and agy Opus | `.claude/agy-quota/claude-pool` |
 | Codex | Sol, Terra, Luna, Astra (consult only) | `.claude/codex-quota/5h` and `weekly` |
 
@@ -19,7 +19,7 @@ A marker holds `until=` and `reason=`. It is active while now is before `until`.
 
 # Weekly limit: what changes (the script does it; you only plan around it)
 - **Gemini weekly drained:** Sol medium builds (Sol high for hard tasks). No Codex review step: straight to Claude review (exit 10). Fixes go Sol, then agy Sonnet/Opus. After a failed Opus fix the Astra consult rule applies (read-only advice once, then one Opus retry; `fix-ladders.md`).
-- **Codex weekly drained:** Hydrogen or Neon builds, the first Codex review is skipped: straight to Claude review. Fixes go Neon, then agy Sonnet/Opus. No Astra (it is Codex).
+- **Codex weekly drained:** Helium or Neon builds, the first Codex review is skipped: straight to Claude review. Fixes go Neon, then agy Sonnet/Opus. No Astra (it is Codex).
 - **agy Claude pool drained** (weekly): those fix rungs move to Claude Pro subagents: `claude-sonnet-fixer` (Sonnet medium, up to 800 lines), `claude-opus-builder` (Opus medium, above 800, hard or sensitive). Each fix is followed by a Claude review as usual. Claude launches them itself, then calls `--resume`.
 - Design, shell and sensitive work never moved: it was on Claude already.
 
