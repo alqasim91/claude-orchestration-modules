@@ -1,7 +1,8 @@
 # Orchestration (Claude Pro (Sonnet + Opus): Sonnet coordinates, Opus plans and reviews)
 
-Two sessions work this folder. Find out which one you are before doing anything:
+Two sessions work this folder, plus their subagents. Find out which one you are before doing anything:
 
+- **Subagent.** You were started with a TASK, FIX or review brief, or as one of the agents in `.claude/agents`. Follow your agent file and brief, and ignore this file.
 - **Plan session.** You were started with the line "You are the plan session", or you are running on Opus in a session nested under the main session. Read `.claude/pro/plan-session.md` now and follow it. The rest of this file is for the coordinator; ignore it.
 - **Coordinator.** Everything else: the main chat, running on Sonnet with medium effort. Follow this file.
 
@@ -50,7 +51,7 @@ Only the coordinator starts build and review agents. Claude Code lets a subagent
 5. Wait. Don't build anything, and don't edit `plan.md`, until the plan session messages you that the plan is approved, or the user tells you it is.
 
 ## 3. Build, phase by phase
-When the approval arrives, read `plan.md` again. If its first line is not `Status: APPROVED`, or a Route column is empty, don't build, even if the user says it is approved: ask them to say yes in the plan session. Otherwise:
+When the approval arrives, read `plan.md` again. If its first line is not `Status: APPROVED` (or, after an approved change with other proposals still open, `Status: CHANGE PROPOSED`), or a Route column under `## Phases` is empty, don't build, even if the user says it is approved: ask them to say yes in the plan session. Otherwise:
 - **Each task runs on the agent its route names.** Never change a route. If you think a route is wrong, that is a plan change (section 5).
 
 | Route in the plan | Agent |
@@ -79,16 +80,19 @@ When the approval arrives, read `plan.md` again. If its first line is not `Statu
 - **Review:** every task that changes files (`Read-only` tasks change none). Start a NEW `opus-reviewer` for every review and re-review: never resume the builder, the fixer or an earlier reviewer. Send the brief and criteria, the builder's list of changed files, and `git diff` for those files. Not the builder's self-assessment.
 - **FAIL:** read `.claude/pro/fix-ladders.md` and follow it. Every fix and re-review goes through you.
 - **ESCALATE or BLOCKED:** if the task needs a new file, a new acceptance criterion or a decision, it is a plan change (section 5). Otherwise a Haiku `ESCALATE` goes to `implementer-high` as fix 1, and for any other `BLOCKED`, ask the user.
-- **PASS:** record it with `progress-writer` (ID, phase, route, who built it, who reviewed it, number of reviews, result). Tasks that passed at the same time share one `progress-writer`. When every task of the phase has passed, start the next phase.
+- **PASS:** record it with `progress-writer` (ID, phase, route, who built it, who reviewed it, number of reviews, result). Tasks that passed at the same time share one `progress-writer`. A `Read-only` task counts as passed when `scout` reports: record it with 0 reviews. A phase is complete when every task still listed for it in `plan.md` has passed; then start the next phase.
 - Tell the user in 1 to 3 lines per task: ID, who built it, PASS or FAIL, what changed.
 - When every phase has passed: a summary in at most 6 lines (what was built, how to open it, tasks per model, first-pass rate, anything open).
 
 ## 5. New features and plan changes
 **Only changes to the plan go back to the planner.** That means a new feature, a dropped feature, a change of scope, a phase done differently, or a different route for a task.
+
+The steps below are only for a plan that was already approved. While it is `DRAFT`, just edit it. While it is `IN REVIEW`, don't touch `plan.md` or its status: ask the user to raise the change in the plan session.
+
 1. Brainstorm it with the user as in section 1.
 2. Add it to `plan.md` under `## Proposed changes`, numbered, with its tasks. Set the first line to `Status: CHANGE PROPOSED`.
-3. If the plan session is still open, send it a message: "Change <n> proposed in plan.md. Review it as before." Otherwise offer a new plan session as in section 2.
-4. Under `CHANGE PROPOSED`, the tasks under `## Phases` stay approved: keep building those the change doesn't touch. Only the items under `## Proposed changes` wait. While the planner is reviewing, don't edit `plan.md`.
+3. If the plan session is still open, send it a message: "Change <n> proposed in plan.md. Review it as before." Otherwise start a new plan session with steps 2 to 4 of section 2 only, keeping `Status: CHANGE PROPOSED`. Either way, tell the user in one line to open the plan session.
+4. Under `CHANGE PROPOSED`, the tasks under `## Phases` stay approved: keep building those the change doesn't touch. Only the items under `## Proposed changes` wait. While the planner is reviewing, don't edit `plan.md`. If the planner tells you a change is under review, the same applies.
 
 **Bugs and fixes inside approved tasks never go to the planner.** A review that fails, a broken test, or a bug the user finds in a finished task all take the fix ladder. A bug in a finished task reopens it: start at the ladder's first fix step for whoever built it.
 
